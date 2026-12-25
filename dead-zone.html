@@ -1,0 +1,9109 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d09">
+
+<title>DEAD ZONE | Survival</title>
+
+<style>
+:root {
+ --bg:#080d09;
+ --panel:#111a13;
+ --gold:#c5d77a;
+ --green:#80b879;
+ --red:#e65c55;
+ --text:#edf1e7;
+}
+
+* {
+ box-sizing:border-box;
+ margin:0;
+ padding:0;
+}
+
+body {
+ background:var(--bg);
+ color:var(--text);
+ font-family:Arial,sans-serif;
+ overflow:hidden;
+ width:100%;
+ height:100vh;
+}
+
+button {
+ cursor:pointer;
+ border:1px solid #82945c;
+ border-radius:8px;
+ padding:12px 18px;
+ color:white;
+ background:#1c2b1d;
+ font-weight:bold;
+}
+
+button:hover {
+ background:#344b2d;
+}
+
+#gameScreen {
+ position:relative;
+ width:100%;
+ height:100vh;
+ overflow:hidden;
+ background:#101b12;
+}
+
+#gameCanvas {
+ display:block;
+ width:100%;
+ height:100%;
+ background:#172319;
+}
+
+#topBar {
+ position:absolute;
+ top:12px;
+ left:12px;
+ right:12px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ flex-wrap:wrap;
+ pointer-events:none;
+}
+
+.hudBox {
+ background:#050b08dd;
+ border:1px solid #586b42;
+ padding:10px 13px;
+ border-radius:8px;
+ font-size:12px;
+}
+
+.hudBox strong {
+ color:var(--gold);
+}
+
+#healthBar {
+ width:110px;
+ height:7px;
+ background:#40201d;
+ border-radius:10px;
+ margin-top:5px;
+ overflow:hidden;
+}
+
+#healthFill {
+ height:100%;
+ width:100%;
+ background:#db655c;
+}
+
+#mainMenu {
+ position:absolute;
+ inset:0;
+ z-index:5;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ background:
+ linear-gradient(#020604b8,#020604e8);
+ padding:20px;
+}
+
+.menuCard {
+ width:min(430px,100%);
+ text-align:center;
+ background:#111a13;
+ border:1px solid #71844d;
+ border-radius:16px;
+ padding:28px;
+ box-shadow:0 15px 50px #000a;
+}
+
+.gameTitle {
+ font-size:38px;
+ color:var(--gold);
+ letter-spacing:4px;
+ font-weight:900;
+}
+
+.subtitle {
+ color:#aab89b;
+ margin:12px 0 25px;
+ font-size:13px;
+ letter-spacing:2px;
+}
+
+.menuText {
+ color:#c0cbb8;
+ font-size:13px;
+ line-height:1.7;
+ margin-bottom:20px;
+}
+
+#controls {
+ position:absolute;
+ bottom:22px;
+ left:18px;
+ right:18px;
+ display:flex;
+ justify-content:space-between;
+ align-items:end;
+ pointer-events:none;
+}
+
+.joystick {
+ display:grid;
+ grid-template-columns:48px 48px 48px;
+ grid-template-rows:48px 48px 48px;
+ gap:4px;
+ pointer-events:auto;
+}
+
+.joystick button {
+ padding:0;
+ background:#101b14dd;
+ font-size:20px;
+}
+
+.up {grid-column:2}
+.left {grid-column:1;grid-row:2}
+.down {grid-column:2;grid-row:2}
+.right {grid-column:3;grid-row:2}
+
+#actionButtons {
+ display:flex;
+ gap:10px;
+ pointer-events:auto;
+}
+
+.actionButton {
+ width:65px;
+ height:65px;
+ border-radius:50%;
+ padding:5px;
+ font-size:11px;
+ background:#293b24dd;
+}
+
+#missionText {
+ position:absolute;
+ top:90px;
+ left:12px;
+ background:#071009dd;
+ border:1px solid #566a40;
+ border-radius:8px;
+ padding:10px;
+ font-size:12px;
+}
+
+#message {
+ position:absolute;
+ top:45%;
+ width:100%;
+ text-align:center;
+ color:var(--gold);
+ font-weight:bold;
+ pointer-events:none;
+}
+
+.hidden {
+ display:none !important;
+}
+
+@media(max-width:600px) {
+ .gameTitle {font-size:30px}
+ .menuCard {padding:22px}
+ .hudBox {padding:8px;font-size:10px}
+ #missionText {top:105px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="gameScreen">
+
+ <canvas id="gameCanvas"></canvas>
+
+ <div id="topBar">
+
+  <div class="hudBox">
+   <strong>DEAD ZONE</strong>
+  </div>
+
+  <div class="hudBox">
+   HEALTH
+   <div id="healthBar">
+    <div id="healthFill"></div>
+   </div>
+  </div>
+
+  <div class="hudBox">
+   SUPPLIES:
+   <strong id="supplyCount">0</strong>
+  </div>
+
+  <div class="hudBox">
+   TIME:
+   <strong id="gameTime">00:00</strong>
+  </div>
+
+ </div>
+
+ <div id="missionText">
+  MISSION: Find supplies
+ </div>
+
+ <div id="message"></div>
+
+ <div id="controls">
+
+  <div class="joystick">
+   <button class="up" data-control="up">▲</button>
+   <button class="left" data-control="left">◀</button>
+   <button class="down" data-control="down">▼</button>
+   <button class="right" data-control="right">▶</button>
+  </div>
+
+  <div id="actionButtons">
+   <button class="actionButton" id="runButton">
+    RUN
+   </button>
+   <button class="actionButton" id="pauseButton">
+    PAUSE
+   </button>
+  </div>
+
+ </div>
+
+ <div id="mainMenu">
+
+  <div class="menuCard">
+
+   <div class="gameTitle">
+    DEAD ZONE
+   </div>
+
+   <div class="subtitle">
+    ZOMBIE SURVIVAL EXPERIENCE
+   </div>
+
+   <p class="menuText">
+    The city has fallen. Explore abandoned
+    locations, collect essential supplies
+    and reach the safe zone.
+   </p>
+
+   <button id="startButton">
+    START NEW GAME
+   </button>
+
+   <p class="menuText" style="margin-top:20px">
+    AK-RAPPER48 STUDIO PRESENTS
+   </p>
+
+  </div>
+
+ </div>
+
+</div>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — WORLD ENGINE */
+
+const DZ = (() => {
+
+ const canvas = document.getElementById("gameCanvas");
+ const ctx = canvas.getContext("2d");
+
+ const ui = {
+  menu: document.getElementById("mainMenu"),
+  start: document.getElementById("startButton"),
+  pause: document.getElementById("pauseButton"),
+  run: document.getElementById("runButton"),
+  health: document.getElementById("healthFill"),
+  supplies: document.getElementById("supplyCount"),
+  time: document.getElementById("gameTime"),
+  mission: document.getElementById("missionText"),
+  message: document.getElementById("message")
+ };
+
+ const WORLD = {
+  width: 2400,
+  height: 1800,
+  tile: 80,
+  seed: 481248
+ };
+
+ const player = {
+  x: 1200,
+  y: 900,
+  radius: 15,
+  speed: 190,
+  health: 100,
+  supplies: 0,
+  angle: 0,
+  moving: false
+ };
+
+ const camera = {x:0,y:0};
+ const input = {
+  up:false,down:false,left:false,right:false,
+  run:false
+ };
+
+ let buildings = [];
+ let trees = [];
+ let crates = [];
+ let roads = [];
+ let started = false;
+ let paused = false;
+ let elapsed = 0;
+ let previous = 0;
+ let animation = 0;
+ let screenW = 0;
+ let screenH = 0;
+
+ function randomGenerator(seed) {
+  let value = seed >>> 0;
+
+  return function() {
+   value = (value * 1664525 + 1013904223) >>> 0;
+   return value / 4294967296;
+  };
+ }
+
+ const random = randomGenerator(WORLD.seed);
+
+ function randomRange(min,max) {
+  return min + random() * (max-min);
+ }
+
+ function resize() {
+  const ratio = Math.min(devicePixelRatio || 1,2);
+
+  screenW = innerWidth;
+  screenH = innerHeight;
+
+  canvas.width = Math.floor(screenW * ratio);
+  canvas.height = Math.floor(screenH * ratio);
+
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+ }
+
+ function buildWorld() {
+
+  buildings = [];
+  trees = [];
+  crates = [];
+  roads = [];
+
+  // Main horizontal roads
+  roads.push({
+   x:0,y:420,w:WORLD.width,h:100
+  });
+
+  roads.push({
+   x:1050,y:0,w:110,h:WORLD.height
+  });
+
+  // Buildings
+  for(let i=0;i<32;i++) {
+
+   let x = randomRange(100,WORLD.width-230);
+   let y = randomRange(100,WORLD.height-200);
+
+   if(
+    Math.abs(y-470)<120 ||
+    Math.abs(x-1105)<130
+   ) continue;
+
+   buildings.push({
+    x,y,
+    w:randomRange(100,190),
+    h:randomRange(90,160),
+    color:i%2 ? "#303a30":"#394039"
+   });
+  }
+
+  // Trees
+  for(let i=0;i<110;i++) {
+
+   trees.push({
+    x:randomRange(30,WORLD.width-30),
+    y:randomRange(30,WORLD.height-30),
+    radius:randomRange(12,25)
+   });
+  }
+
+  // Supply crates
+  const positions = [
+   [500,250],[850,700],[1450,300],
+   [1850,600],[350,1100],[1400,1300],
+   [2050,1450],[800,1550]
+  ];
+
+  positions.forEach((p,index)=>{
+   crates.push({
+    id:index+1,
+    x:p[0],
+    y:p[1],
+    collected:false
+   });
+  });
+ }
+
+ function circleRect(cx,cy,r,rect) {
+
+  const nx = Math.max(rect.x,Math.min(cx,rect.x+rect.w));
+  const ny = Math.max(rect.y,Math.min(cy,rect.y+rect.h));
+
+  const dx = cx-nx;
+  const dy = cy-ny;
+
+  return dx*dx+dy*dy < r*r;
+ }
+
+ function blocked(x,y) {
+
+  if(x<player.radius || y<player.radius ||
+     x>WORLD.width-player.radius ||
+     y>WORLD.height-player.radius) return true;
+
+  for(const b of buildings) {
+   if(circleRect(x,y,player.radius,b)) return true;
+  }
+
+  return false;
+ }
+
+ function movePlayer(dt) {
+
+  let dx = Number(input.right)-Number(input.left);
+  let dy = Number(input.down)-Number(input.up);
+
+  const length = Math.hypot(dx,dy);
+
+  player.moving = length>0;
+
+  if(!length) return;
+
+  dx/=length;
+  dy/=length;
+
+  player.angle = Math.atan2(dy,dx);
+
+  const speed = player.speed * (input.run ? 1.65:1);
+  const nextX = player.x + dx*speed*dt;
+  const nextY = player.y + dy*speed*dt;
+
+  if(!blocked(nextX,player.y)) player.x=nextX;
+  if(!blocked(player.x,nextY)) player.y=nextY;
+ }
+
+ function updateCamera() {
+
+  camera.x = Math.max(
+   0,
+   Math.min(WORLD.width-screenW,player.x-screenW/2)
+  );
+
+  camera.y = Math.max(
+   0,
+   Math.min(WORLD.height-screenH,player.y-screenH/2)
+  );
+ }
+
+ function collectSupplies() {
+
+  for(const crate of crates) {
+
+   if(crate.collected) continue;
+
+   const distance = Math.hypot(
+    player.x-crate.x,
+    player.y-crate.y
+   );
+
+   if(distance < 34) {
+
+    crate.collected = true;
+    player.supplies++;
+
+    ui.supplies.textContent = player.supplies;
+
+    ui.mission.textContent =
+     "MISSION: Supplies collected "+player.supplies+"/8";
+
+    showMessage("SUPPLY COLLECTED");
+   }
+  }
+ }
+
+ function showMessage(text) {
+  ui.message.textContent=text;
+  ui.message.style.opacity="1";
+
+  clearTimeout(showMessage.timer);
+
+  showMessage.timer=setTimeout(()=>{
+   ui.message.style.opacity="0";
+  },1300);
+ }
+
+ function drawGround() {
+
+  ctx.fillStyle="#18251a";
+  ctx.fillRect(0,0,WORLD.width,WORLD.height);
+
+  const tile=WORLD.tile;
+
+  for(let x=0;x<WORLD.width;x+=tile) {
+   for(let y=0;y<WORLD.height;y+=tile) {
+
+    ctx.fillStyle =
+     ((x/tile+y/tile)%2===0)
+     ? "#1b2a1d":"#19271b";
+
+    ctx.fillRect(x,y,tile,tile);
+   }
+  }
+
+  // Roads
+  ctx.fillStyle="#343a34";
+
+  roads.forEach(r=>{
+   ctx.fillRect(r.x,r.y,r.w,r.h);
+  });
+
+  ctx.strokeStyle="#777c6d";
+  ctx.lineWidth=3;
+  ctx.setLineDash([25,25]);
+
+  roads.forEach(r=>{
+   ctx.beginPath();
+
+   if(r.w>r.h) {
+    ctx.moveTo(r.x,r.y+r.h/2);
+    ctx.lineTo(r.x+r.w,r.y+r.h/2);
+   } else {
+    ctx.moveTo(r.x+r.w/2,r.y);
+    ctx.lineTo(r.x+r.w/2,r.y+r.h);
+   }
+
+   ctx.stroke();
+  });
+
+  ctx.setLineDash([]);
+ }
+
+ function drawBuildings() {
+
+  buildings.forEach(b=>{
+
+   ctx.fillStyle="#101610";
+   ctx.fillRect(b.x+8,b.y+9,b.w,b.h);
+
+   ctx.fillStyle=b.color;
+   ctx.fillRect(b.x,b.y,b.w,b.h);
+
+   ctx.strokeStyle="#68735f";
+   ctx.lineWidth=3;
+   ctx.strokeRect(b.x,b.y,b.w,b.h);
+
+   ctx.fillStyle="#1b261e";
+
+   for(let x=b.x+18;x<b.x+b.w-12;x+=38) {
+    for(let y=b.y+18;y<b.y+b.h-12;y+=35) {
+     ctx.fillRect(x,y,13,12);
+    }
+   }
+  });
+ }
+
+ function drawTrees() {
+
+  trees.forEach(t=>{
+
+   ctx.fillStyle="#101810";
+   ctx.beginPath();
+   ctx.arc(t.x+4,t.y+6,t.radius+3,0,Math.PI*2);
+   ctx.fill();
+
+   ctx.fillStyle="#345038";
+   ctx.beginPath();
+   ctx.arc(t.x,t.y,t.radius,0,Math.PI*2);
+   ctx.fill();
+
+   ctx.fillStyle="#496947";
+   ctx.beginPath();
+   ctx.arc(t.x-5,t.y-5,t.radius*.55,0,Math.PI*2);
+   ctx.fill();
+  });
+ }
+
+ function drawCrates() {
+
+  crates.forEach(c=>{
+
+   if(c.collected) return;
+
+   ctx.fillStyle="#080c08";
+   ctx.fillRect(c.x-12,c.y-9,27,27);
+
+   ctx.fillStyle="#a9c46b";
+   ctx.fillRect(c.x-13,c.y-13,26,26);
+
+   ctx.strokeStyle="#34482b";
+   ctx.lineWidth=3;
+   ctx.strokeRect(c.x-13,c.y-13,26,26);
+
+   ctx.fillStyle="#34482b";
+   ctx.fillRect(c.x-2,c.y-10,4,20);
+  });
+ }
+
+ function drawPlayer() {
+
+  ctx.save();
+  ctx.translate(player.x,player.y);
+  ctx.rotate(player.angle);
+
+  // Shadow
+  ctx.fillStyle="#05080599";
+  ctx.beginPath();
+  ctx.ellipse(3,6,17,11,0,0,Math.PI*2);
+  ctx.fill();
+
+  // Player body
+  ctx.fillStyle="#b9c5b6";
+  ctx.beginPath();
+  ctx.arc(0,0,player.radius,0,Math.PI*2);
+  ctx.fill();
+
+  // Direction indicator
+  ctx.fillStyle="#c5d77a";
+  ctx.fillRect(7,-4,15,8);
+
+  ctx.restore();
+ }
+
+ function render() {
+
+  ctx.clearRect(0,0,screenW,screenH);
+
+  ctx.save();
+  ctx.translate(-camera.x,-camera.y);
+
+  drawGround();
+  drawTrees();
+  drawBuildings();
+  drawCrates();
+  drawPlayer();
+
+  ctx.restore();
+ }
+
+ function updateHUD() {
+
+  ui.health.style.width =
+   Math.max(0,player.health)+"%";
+
+  const minutes=Math.floor(elapsed/60);
+  const seconds=Math.floor(elapsed%60);
+
+  ui.time.textContent =
+   String(minutes).padStart(2,"0")+":"+
+   String(seconds).padStart(2,"0");
+ }
+
+ function update(dt) {
+
+  elapsed+=dt;
+
+  movePlayer(dt);
+  collectSupplies();
+  updateCamera();
+  updateHUD();
+ }
+
+ function loop(timestamp) {
+
+  if(!started || paused) return;
+
+  const dt=Math.min((timestamp-previous)/1000,0.04);
+  previous=timestamp;
+
+  update(dt);
+  render();
+
+  animation=requestAnimationFrame(loop);
+ }
+
+ function start() {
+
+  if(started) return;
+
+  started=true;
+  paused=false;
+  previous=performance.now();
+
+  ui.menu.classList.add("hidden");
+
+  animation=requestAnimationFrame(loop);
+ }
+
+ function pause() {
+
+  if(!started) return;
+
+  paused=!paused;
+
+  if(paused) {
+   cancelAnimationFrame(animation);
+   ui.pause.textContent="RESUME";
+   showMessage("GAME PAUSED");
+  } else {
+   previous=performance.now();
+   ui.pause.textContent="PAUSE";
+   animation=requestAnimationFrame(loop);
+  }
+ }
+
+ function bindControls() {
+
+  document.querySelectorAll("[data-control]").forEach(button=>{
+
+   const key=button.dataset.control;
+
+   button.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    input[key]=true;
+    button.setPointerCapture(e.pointerId);
+   });
+
+   ["pointerup","pointercancel","lostpointercapture"].forEach(event=>{
+    button.addEventListener(event,()=>{
+     input[key]=false;
+    });
+   });
+  });
+
+  ui.run.addEventListener("pointerdown",()=>{
+   input.run=true;
+  });
+
+  ["pointerup","pointercancel","pointerleave"].forEach(event=>{
+   ui.run.addEventListener(event,()=>{
+    input.run=false;
+   });
+  });
+
+  addEventListener("keydown",e=>{
+
+   const map={
+    ArrowUp:"up",w:"up",
+    ArrowDown:"down",s:"down",
+    ArrowLeft:"left",a:"left",
+    ArrowRight:"right",d:"right",
+    Shift:"run"
+   };
+
+   const key=map[e.key];
+
+   if(key) {
+    input[key]=true;
+    e.preventDefault();
+   }
+  });
+
+  addEventListener("keyup",e=>{
+
+   const map={
+    ArrowUp:"up",w:"up",
+    ArrowDown:"down",s:"down",
+    ArrowLeft:"left",a:"left",
+    ArrowRight:"right",d:"right",
+    Shift:"run"
+   };
+
+   if(map[e.key]) input[map[e.key]]=false;
+  });
+ }
+
+ function init() {
+
+  resize();
+  buildWorld();
+  updateCamera();
+  render();
+
+  bindControls();
+
+  ui.start.addEventListener("click",start);
+  ui.pause.addEventListener("click",pause);
+
+  addEventListener("resize",()=>{
+   resize();
+   updateCamera();
+   render();
+  });
+ }
+
+ init();
+
+ return {
+  world:WORLD,
+  player,
+  get status() {
+   return {
+    started,
+    paused,
+    elapsed,
+    supplies:player.supplies
+   };
+  }
+ };
+
+})();
+
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — ZOMBIE AI & SURVIVAL */
+
+(() => {
+
+ const DZ3 = {
+  zombies: [],
+  overlay: null,
+  ctx: null,
+  running: true,
+  lastTime: 0,
+  spawnCount: 12,
+  damageCooldown: 0,
+  gameOver: false
+ };
+
+ const player = DZ.player;
+ const world = DZ.world;
+
+ function createOverlay() {
+  const canvas = document.createElement("canvas");
+
+  canvas.id = "zombieOverlay";
+
+  Object.assign(canvas.style,{
+   position:"fixed",
+   inset:"0",
+   width:"100%",
+   height:"100%",
+   pointerEvents:"none",
+   zIndex:"4"
+  });
+
+  document.body.appendChild(canvas);
+
+  DZ3.overlay = canvas;
+  DZ3.ctx = canvas.getContext("2d");
+
+  resize();
+ }
+
+ function resize() {
+  const ratio = Math.min(devicePixelRatio || 1,2);
+
+  DZ3.overlay.width = innerWidth * ratio;
+  DZ3.overlay.height = innerHeight * ratio;
+
+  DZ3.ctx.setTransform(ratio,0,0,ratio,0,0);
+ }
+
+ function random(min,max) {
+  return min + Math.random() * (max-min);
+ }
+
+ function spawnZombies() {
+
+  for(let i=0;i<DZ3.spawnCount;i++) {
+
+   let x,y;
+
+   do {
+    x=random(100,world.width-100);
+    y=random(100,world.height-100);
+   } while(Math.hypot(x-player.x,y-player.y)<350);
+
+   DZ3.zombies.push({
+    x,y,
+    radius:17,
+    speed:random(35,55),
+    angle:0,
+    alert:false,
+    wander:random(0,Math.PI*2),
+    turnTimer:random(1,4)
+   });
+  }
+ }
+
+ function updateZombie(z,dt) {
+
+  const dx=player.x-z.x;
+  const dy=player.y-z.y;
+  const distance=Math.hypot(dx,dy);
+
+  z.alert = distance<430;
+
+  if(z.alert) {
+   z.angle=Math.atan2(dy,dx);
+  } else {
+   z.turnTimer-=dt;
+
+   if(z.turnTimer<=0) {
+    z.wander+=random(-1.2,1.2);
+    z.turnTimer=random(1,3);
+   }
+
+   z.angle=z.wander;
+  }
+
+  const speed=z.alert ? z.speed : z.speed*.45;
+
+  z.x+=Math.cos(z.angle)*speed*dt;
+  z.y+=Math.sin(z.angle)*speed*dt;
+
+  z.x=Math.max(20,Math.min(world.width-20,z.x));
+  z.y=Math.max(20,Math.min(world.height-20,z.y));
+
+  if(distance<32 && DZ3.damageCooldown<=0) {
+   player.health=Math.max(0,player.health-8);
+   DZ3.damageCooldown=1.1;
+
+   const health=document.getElementById("healthFill");
+
+   if(health) {
+    health.style.width=player.health+"%";
+   }
+
+   if(player.health<=0) {
+    endGame();
+   }
+  }
+ }
+
+ function drawZombie(z,cameraX,cameraY) {
+
+  const ctx=DZ3.ctx;
+
+  const x=z.x-cameraX;
+  const y=z.y-cameraY;
+
+  if(x<-50 || y<-50 ||
+     x>innerWidth+50 || y>innerHeight+50) return;
+
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(z.angle);
+
+  // Shadow
+  ctx.fillStyle="#080b08";
+  ctx.beginPath();
+  ctx.ellipse(2,7,18,12,0,0,Math.PI*2);
+  ctx.fill();
+
+  // Body
+  ctx.fillStyle=z.alert ? "#8d4b40":"#65765b";
+  ctx.beginPath();
+  ctx.arc(0,0,z.radius,0,Math.PI*2);
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle="#9eae82";
+  ctx.beginPath();
+  ctx.arc(9,-2,8,0,Math.PI*2);
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle="#d7d7a0";
+  ctx.fillRect(12,-5,3,3);
+  ctx.fillRect(12,1,3,3);
+
+  ctx.restore();
+ }
+
+ function drawAll() {
+
+  const ctx=DZ3.ctx;
+
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+
+  const cameraX=Math.max(
+   0,Math.min(world.width-innerWidth,player.x-innerWidth/2)
+  );
+
+  const cameraY=Math.max(
+   0,Math.min(world.height-innerHeight,player.y-innerHeight/2)
+  );
+
+  DZ3.zombies.forEach(z=>{
+   drawZombie(z,cameraX,cameraY);
+  });
+ }
+
+ function endGame() {
+
+  if(DZ3.gameOver) return;
+
+  DZ3.gameOver=true;
+  DZ3.running=false;
+
+  const panel=document.createElement("div");
+
+  Object.assign(panel.style,{
+   position:"fixed",
+   inset:"0",
+   zIndex:"20",
+   background:"rgba(0,0,0,.94)",
+   color:"#d6dfc9",
+   display:"flex",
+   flexDirection:"column",
+   alignItems:"center",
+   justifyContent:"center",
+   fontFamily:"Arial",
+   textAlign:"center"
+  });
+
+  panel.innerHTML=`
+   <h1 style="color:#a6c66b;font-size:38px">
+    SURVIVAL ENDED
+   </h1>
+   <p>Your health reached zero.</p>
+   <p>Supplies collected: ${player.supplies}/8</p>
+   <p>Refresh the page to play again.</p>
+  `;
+
+  document.body.appendChild(panel);
+ }
+
+ function loop(timestamp) {
+
+  if(!DZ3.running) return;
+
+  const dt=Math.min(
+   (timestamp-DZ3.lastTime)/1000 || 0,
+   .04
+  );
+
+  DZ3.lastTime=timestamp;
+
+  const status=DZ.status;
+
+  if(status.started && !status.paused && !DZ3.gameOver) {
+
+   DZ3.damageCooldown=Math.max(
+    0,DZ3.damageCooldown-dt
+   );
+
+   DZ3.zombies.forEach(z=>{
+    updateZombie(z,dt);
+   });
+
+   drawAll();
+
+  } else {
+   DZ3.ctx.clearRect(0,0,innerWidth,innerHeight);
+  }
+
+  requestAnimationFrame(loop);
+ }
+
+ function init() {
+
+  createOverlay();
+  spawnZombies();
+
+  addEventListener("resize",resize);
+
+  requestAnimationFrame(loop);
+ }
+
+ init();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — SAFE ZONE & MISSION ENGINE */
+
+(() => {
+
+ const player = DZ.player;
+ const world = DZ.world;
+
+ const SAFE = {
+  zones: [
+   {x:1200,y:900,radius:115,name:"CENTRAL SHELTER"},
+   {x:500,y:1450,radius:100,name:"FIELD CAMP"},
+   {x:1950,y:350,radius:100,name:"NORTH OUTPOST"}
+  ],
+  activeZone:null,
+  completed:false,
+  lastTime:0,
+  panel:null,
+  banner:null
+ };
+
+ function createInterface() {
+
+  const panel=document.createElement("div");
+
+  Object.assign(panel.style,{
+   position:"fixed",
+   top:"14px",
+   left:"50%",
+   transform:"translateX(-50%)",
+   zIndex:"8",
+   width:"min(340px,88vw)",
+   padding:"12px",
+   background:"rgba(5,10,6,.88)",
+   border:"1px solid #647b45",
+   borderRadius:"10px",
+   color:"#dce8d2",
+   fontFamily:"Arial",
+   textAlign:"center",
+   pointerEvents:"none"
+  });
+
+  panel.innerHTML=`
+   <div style="color:#a8c96c;font-weight:bold">
+    SURVIVAL OBJECTIVE
+   </div>
+   <div id="safeMission" style="margin-top:7px">
+    Collect supplies: 0/8
+   </div>
+   <div id="safeProgress"
+    style="height:6px;background:#263126;margin-top:9px;border-radius:8px">
+    <div id="safeProgressFill"
+     style="height:100%;width:0%;background:#a8c96c;border-radius:8px">
+    </div>
+   </div>
+  `;
+
+  document.body.appendChild(panel);
+
+  SAFE.panel=panel;
+
+  const banner=document.createElement("div");
+
+  Object.assign(banner.style,{
+   position:"fixed",
+   bottom:"105px",
+   left:"50%",
+   transform:"translateX(-50%)",
+   zIndex:"9",
+   padding:"10px 16px",
+   borderRadius:"8px",
+   background:"rgba(8,15,8,.9)",
+   border:"1px solid #8ca85c",
+   color:"#d9e9c3",
+   fontFamily:"Arial",
+   fontSize:"13px",
+   textAlign:"center",
+   opacity:"0",
+   transition:"opacity .2s",
+   pointerEvents:"none"
+  });
+
+  document.body.appendChild(banner);
+  SAFE.banner=banner;
+ }
+
+ function showBanner(message) {
+  SAFE.banner.textContent=message;
+  SAFE.banner.style.opacity="1";
+ }
+
+ function hideBanner() {
+  SAFE.banner.style.opacity="0";
+ }
+
+ function findSafeZone() {
+
+  SAFE.activeZone=null;
+
+  for(const zone of SAFE.zones) {
+
+   const distance=Math.hypot(
+    player.x-zone.x,
+    player.y-zone.y
+   );
+
+   if(distance<zone.radius) {
+    SAFE.activeZone=zone;
+    break;
+   }
+  }
+ }
+
+ function updateMission() {
+
+  const supplies=Math.min(player.supplies,8);
+
+  const mission=document.getElementById("safeMission");
+  const fill=document.getElementById("safeProgressFill");
+
+  mission.textContent=
+   "Collect supplies: "+supplies+"/8";
+
+  fill.style.width=(supplies/8*100)+"%";
+
+  if(supplies>=8 && !SAFE.completed) {
+
+   SAFE.completed=true;
+
+   mission.textContent="MISSION COMPLETE";
+
+   showBanner("ALL SUPPLIES COLLECTED — OBJECTIVE COMPLETE");
+  }
+ }
+
+ function updateSafeZone(dt) {
+
+  findSafeZone();
+
+  if(SAFE.activeZone) {
+
+   player.health=Math.min(
+    100,
+    player.health+5*dt
+   );
+
+   const health=document.getElementById("healthFill");
+
+   if(health) {
+    health.style.width=player.health+"%";
+   }
+
+   showBanner(
+    "SAFE ZONE: "+SAFE.activeZone.name+
+    " — HEALTH RECOVERY"
+   );
+
+  } else {
+   hideBanner();
+  }
+ }
+
+ function drawZones() {
+
+  const canvas=document.getElementById("gameCanvas");
+
+  if(!canvas) return;
+
+  const ctx=canvas.getContext("2d");
+
+  const cameraX=Math.max(
+   0,
+   Math.min(world.width-innerWidth,player.x-innerWidth/2)
+  );
+
+  const cameraY=Math.max(
+   0,
+   Math.min(world.height-innerHeight,player.y-innerHeight/2)
+  );
+
+  SAFE.zones.forEach(zone=>{
+
+   const x=zone.x-cameraX;
+   const y=zone.y-cameraY;
+
+   if(x<-zone.radius || y<-zone.radius ||
+      x>innerWidth+zone.radius ||
+      y>innerHeight+zone.radius) return;
+
+   ctx.save();
+
+   ctx.fillStyle="rgba(120,180,90,.10)";
+   ctx.strokeStyle="rgba(170,220,120,.75)";
+   ctx.lineWidth=3;
+   ctx.setLineDash([10,8]);
+
+   ctx.beginPath();
+   ctx.arc(x,y,zone.radius,0,Math.PI*2);
+   ctx.fill();
+   ctx.stroke();
+
+   ctx.setLineDash([]);
+
+   ctx.fillStyle="#d5e9a7";
+   ctx.font="bold 13px Arial";
+   ctx.textAlign="center";
+
+   ctx.fillText(zone.name,x,y-zone.radius-12);
+
+   ctx.restore();
+  });
+ }
+
+ function loop(timestamp) {
+
+  const dt=Math.min(
+   (timestamp-SAFE.lastTime)/1000 || 0,
+   .05
+  );
+
+  SAFE.lastTime=timestamp;
+
+  const status=DZ.status;
+
+  if(status.started && !status.paused) {
+   updateSafeZone(dt);
+   updateMission();
+   drawZones();
+  }
+
+  requestAnimationFrame(loop);
+ }
+
+ function init() {
+
+  createInterface();
+
+  requestAnimationFrame(loop);
+ }
+
+ init();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — INVENTORY SYSTEM */
+
+(() => {
+
+ const player = DZ.player;
+
+ const INV = {
+  open:false,
+  items:{
+   supply:0,
+   medical:0,
+   food:0,
+   water:0
+  },
+  panel:null,
+  button:null
+ };
+
+ function createButton() {
+
+  const button=document.createElement("button");
+
+  button.textContent="INVENTORY";
+
+  Object.assign(button.style,{
+   position:"fixed",
+   right:"14px",
+   top:"85px",
+   zIndex:"12",
+   padding:"11px 15px",
+   background:"#263523",
+   border:"1px solid #91a86b",
+   color:"#e2edce",
+   borderRadius:"7px",
+   fontWeight:"bold",
+   cursor:"pointer"
+  });
+
+  button.addEventListener("click",toggleInventory);
+
+  document.body.appendChild(button);
+  INV.button=button;
+ }
+
+ function createPanel() {
+
+  const panel=document.createElement("div");
+
+  Object.assign(panel.style,{
+   position:"fixed",
+   top:"50%",
+   left:"50%",
+   transform:"translate(-50%,-50%)",
+   width:"min(340px,88vw)",
+   padding:"20px",
+   background:"rgba(7,13,8,.97)",
+   border:"1px solid #8da765",
+   borderRadius:"12px",
+   color:"#e1e9d8",
+   fontFamily:"Arial",
+   zIndex:"30",
+   display:"none",
+   boxShadow:"0 0 35px #000"
+  });
+
+  panel.innerHTML=`
+   <h2 style="color:#b3ce7c;text-align:center">
+    SURVIVAL INVENTORY
+   </h2>
+
+   <div id="inventoryItems"
+    style="line-height:2.4;font-size:15px">
+   </div>
+
+   <hr style="border-color:#394a32">
+
+   <div id="inventoryStats"
+    style="font-size:13px;color:#aebca4;line-height:1.8">
+   </div>
+
+   <button id="inventoryClose"
+    style="width:100%;padding:12px;margin-top:15px;
+    background:#536d3d;color:white;border:0;
+    border-radius:7px;font-weight:bold">
+    CLOSE INVENTORY
+   </button>
+  `;
+
+  document.body.appendChild(panel);
+
+  INV.panel=panel;
+
+  panel.querySelector("#inventoryClose")
+   .addEventListener("click",toggleInventory);
+ }
+
+ function toggleInventory() {
+
+  INV.open=!INV.open;
+
+  INV.panel.style.display=
+   INV.open ? "block":"none";
+
+  if(INV.open) {
+   updateInventory();
+  }
+ }
+
+ function updateInventory() {
+
+  const items=INV.panel.querySelector("#inventoryItems");
+  const stats=INV.panel.querySelector("#inventoryStats");
+
+  INV.items.supply=player.supplies;
+
+  items.innerHTML=`
+   <div>📦 Supplies: ${INV.items.supply}/8</div>
+   <div>🩺 Medical kits: ${INV.items.medical}</div>
+   <div>🥫 Food packs: ${INV.items.food}</div>
+   <div>💧 Water bottles: ${INV.items.water}</div>
+  `;
+
+  const minutes=Math.floor(DZ.status.elapsed/60);
+  const seconds=Math.floor(DZ.status.elapsed%60);
+
+  stats.innerHTML=`
+   <div>Health: ${Math.round(player.health)}%</div>
+   <div>Survival time:
+   ${String(minutes).padStart(2,"0")}:
+   ${String(seconds).padStart(2,"0")}</div>
+   <div>Mission supplies: ${player.supplies}/8</div>
+  `;
+ }
+
+ function loop() {
+
+  if(INV.open) {
+   updateInventory();
+  }
+
+  requestAnimationFrame(loop);
+ }
+
+ function init() {
+
+  createButton();
+  createPanel();
+
+  addEventListener("keydown",e=>{
+
+   if(e.key.toLowerCase()==="i") {
+    toggleInventory();
+   }
+  });
+
+  requestAnimationFrame(loop);
+ }
+
+ init();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — MINI MAP ENGINE */
+
+(() => {
+
+ const player = DZ.player;
+ const world = DZ.world;
+
+ const MAP = {
+  canvas:null,
+  ctx:null,
+  size:180,
+  visible:true
+ };
+
+ function createMap() {
+
+  const canvas=document.createElement("canvas");
+
+  canvas.width=180;
+  canvas.height=180;
+
+  Object.assign(canvas.style,{
+   position:"fixed",
+   right:"12px",
+   bottom:"125px",
+   width:"180px",
+   height:"180px",
+   zIndex:"7",
+   border:"2px solid #82975c",
+   borderRadius:"10px",
+   background:"#101910",
+   boxShadow:"0 0 15px #000"
+  });
+
+  document.body.appendChild(canvas);
+
+  MAP.canvas=canvas;
+  MAP.ctx=canvas.getContext("2d");
+ }
+
+ function drawMap() {
+
+  if(!MAP.visible) return;
+
+  const ctx=MAP.ctx;
+  const size=MAP.size;
+
+  const scaleX=size/world.width;
+  const scaleY=size/world.height;
+
+  ctx.clearRect(0,0,size,size);
+
+  // Background
+  ctx.fillStyle="#19271b";
+  ctx.fillRect(0,0,size,size);
+
+  // Roads
+  ctx.fillStyle="#51594e";
+
+  ctx.fillRect(
+   0,420*scaleY,
+   size,100*scaleY
+  );
+
+  ctx.fillRect(
+   1050*scaleX,0,
+   110*scaleX,size
+  );
+
+  // Buildings
+  ctx.fillStyle="#788071";
+
+  const buildings=document.getElementById("gameCanvas");
+
+  // World landmarks
+  for(let x=0;x<world.width;x+=300) {
+   for(let y=0;y<world.height;y+=300) {
+    ctx.fillStyle="#243426";
+    ctx.fillRect(
+     x*scaleX,
+     y*scaleY,
+     2,2
+    );
+   }
+  }
+
+  // Safe zones
+  const zones=[
+   {x:1200,y:900,r:115},
+   {x:500,y:1450,r:100},
+   {x:1950,y:350,r:100}
+  ];
+
+  zones.forEach(zone=>{
+
+   ctx.beginPath();
+   ctx.arc(
+    zone.x*scaleX,
+    zone.y*scaleY,
+    zone.r*scaleX,
+    0,Math.PI*2
+   );
+
+   ctx.fillStyle="rgba(140,200,90,.25)";
+   ctx.fill();
+
+   ctx.strokeStyle="#a6d77a";
+   ctx.stroke();
+  });
+
+  // Player marker
+  ctx.beginPath();
+
+  ctx.arc(
+   player.x*scaleX,
+   player.y*scaleY,
+   4,0,Math.PI*2
+  );
+
+  ctx.fillStyle="#f3f5b0";
+  ctx.fill();
+
+  ctx.strokeStyle="#ffffff";
+  ctx.lineWidth=1.5;
+  ctx.stroke();
+
+  // Player direction
+  ctx.beginPath();
+
+  ctx.moveTo(
+   player.x*scaleX,
+   player.y*scaleY
+  );
+
+  ctx.lineTo(
+   (player.x+Math.cos(player.angle)*65)*scaleX,
+   (player.y+Math.sin(player.angle)*65)*scaleY
+  );
+
+  ctx.strokeStyle="#f3f5b0";
+  ctx.lineWidth=2;
+  ctx.stroke();
+ }
+
+ function createControls() {
+
+  const button=document.createElement("button");
+
+  button.textContent="HIDE MAP";
+
+  Object.assign(button.style,{
+   position:"fixed",
+   right:"12px",
+   bottom:"310px",
+   zIndex:"8",
+   padding:"7px 12px",
+   background:"#263523",
+   border:"1px solid #82975c",
+   color:"#fff",
+   borderRadius:"6px",
+   fontSize:"11px"
+  });
+
+  button.addEventListener("click",()=>{
+
+   MAP.visible=!MAP.visible;
+
+   MAP.canvas.style.display=
+    MAP.visible ? "block":"none";
+
+   button.textContent=
+    MAP.visible ? "HIDE MAP":"SHOW MAP";
+  });
+
+  document.body.appendChild(button);
+ }
+
+ function loop() {
+
+  const status=DZ.status;
+
+  if(status.started && !status.paused) {
+   drawMap();
+  }
+
+  requestAnimationFrame(loop);
+ }
+
+ function init() {
+
+  createMap();
+  createControls();
+
+  requestAnimationFrame(loop);
+ }
+
+ init();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — WEATHER & DAY NIGHT ENGINE */
+
+(() => {
+
+ const WEATHER = {
+  canvas:null,
+  ctx:null,
+  particles:[],
+  mode:"CLEAR",
+  elapsed:0,
+  cycle:0,
+  lastTime:0,
+  enabled:true
+ };
+
+ const modes=["CLEAR","CLOUDY","FOG","RAIN"];
+
+ function createWeatherCanvas() {
+
+  const canvas=document.createElement("canvas");
+
+  canvas.id="weatherOverlay";
+
+  Object.assign(canvas.style,{
+   position:"fixed",
+   inset:"0",
+   width:"100%",
+   height:"100%",
+   pointerEvents:"none",
+   zIndex:"5"
+  });
+
+  document.body.appendChild(canvas);
+
+  WEATHER.canvas=canvas;
+  WEATHER.ctx=canvas.getContext("2d");
+
+  resize();
+ }
+
+ function resize() {
+
+  const ratio=Math.min(devicePixelRatio||1,2);
+
+  WEATHER.canvas.width=innerWidth*ratio;
+  WEATHER.canvas.height=innerHeight*ratio;
+
+  WEATHER.ctx.setTransform(ratio,0,0,ratio,0,0);
+ }
+
+ function createParticles() {
+
+  WEATHER.particles=[];
+
+  for(let i=0;i<100;i++) {
+
+   WEATHER.particles.push({
+    x:Math.random()*innerWidth,
+    y:Math.random()*innerHeight,
+    speed:250+Math.random()*350,
+    length:8+Math.random()*12
+   });
+  }
+ }
+
+ function changeWeather() {
+
+  WEATHER.mode=
+   modes[Math.floor(Math.random()*modes.length)];
+
+  WEATHER.particles=[];
+ }
+
+ function drawRain(dt) {
+
+  const ctx=WEATHER.ctx;
+
+  ctx.strokeStyle="rgba(160,190,210,.35)";
+  ctx.lineWidth=1;
+
+  WEATHER.particles.forEach(p=>{
+
+   p.y+=p.speed*dt;
+   p.x-=35*dt;
+
+   if(p.y>innerHeight) {
+    p.y=-20;
+    p.x=Math.random()*innerWidth;
+   }
+
+   ctx.beginPath();
+   ctx.moveTo(p.x,p.y);
+   ctx.lineTo(p.x-3,p.y+p.length);
+   ctx.stroke();
+  });
+ }
+
+ function drawFog() {
+
+  const ctx=WEATHER.ctx;
+
+  const gradient=ctx.createLinearGradient(
+   0,0,innerWidth,innerHeight
+  );
+
+  gradient.addColorStop(0,"rgba(170,185,170,.03)");
+  gradient.addColorStop(.5,"rgba(180,190,180,.20)");
+  gradient.addColorStop(1,"rgba(150,165,155,.08)");
+
+  ctx.fillStyle=gradient;
+  ctx.fillRect(0,0,innerWidth,innerHeight);
+ }
+
+ function drawClouds() {
+
+  const ctx=WEATHER.ctx;
+
+  ctx.fillStyle="rgba(30,40,35,.13)";
+  ctx.fillRect(0,0,innerWidth,innerHeight);
+ }
+
+ function drawDayNight() {
+
+  const ctx=WEATHER.ctx;
+
+  const phase=(WEATHER.cycle%180)/180;
+
+  const darkness=
+   (Math.sin(phase*Math.PI*2-Math.PI/2)+1)/2;
+
+  const alpha=0.58*darkness;
+
+  ctx.fillStyle="rgba(5,10,22,"+alpha+")";
+  ctx.fillRect(0,0,innerWidth,innerHeight);
+ }
+
+ function update(dt) {
+
+  WEATHER.elapsed+=dt;
+  WEATHER.cycle+=dt;
+
+  if(WEATHER.elapsed>=45) {
+   WEATHER.elapsed=0;
+   changeWeather();
+  }
+
+  if(WEATHER.mode==="RAIN") {
+   drawRain(dt);
+  }
+
+  if(WEATHER.mode==="FOG") {
+   drawFog();
+  }
+
+  if(WEATHER.mode==="CLOUDY") {
+   drawClouds();
+  }
+
+  drawDayNight();
+ }
+
+ function loop(timestamp) {
+
+  const dt=Math.min(
+   (timestamp-WEATHER.lastTime)/1000||0,
+   .04
+  );
+
+  WEATHER.lastTime=timestamp;
+
+  const status=DZ.status;
+
+  WEATHER.ctx.clearRect(
+   0,0,innerWidth,innerHeight
+  );
+
+  if(WEATHER.enabled &&
+     status.started &&
+     !status.paused) {
+
+   update(dt);
+  }
+
+  requestAnimationFrame(loop);
+ }
+
+ function createWeatherLabel() {
+
+  const label=document.createElement("div");
+
+  Object.assign(label.style,{
+   position:"fixed",
+   left:"12px",
+   top:"12px",
+   zIndex:"8",
+   padding:"8px 11px",
+   background:"rgba(5,10,5,.8)",
+   border:"1px solid #61764c",
+   color:"#d8e6c7",
+   borderRadius:"6px",
+   fontFamily:"Arial",
+   fontSize:"11px"
+  });
+
+  label.id="weatherStatus";
+  label.textContent="WEATHER: CLEAR";
+
+  document.body.appendChild(label);
+
+  setInterval(()=>{
+   label.textContent=
+    "WEATHER: "+WEATHER.mode;
+  },1000);
+ }
+
+ function init() {
+
+  createWeatherCanvas();
+  createParticles();
+  createWeatherLabel();
+
+  addEventListener("resize",()=>{
+   resize();
+   createParticles();
+  });
+
+  requestAnimationFrame(loop);
+ }
+
+ init();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — SOUND EFFECTS ENGINE */
+
+(() => {
+
+ const AUDIO = {
+  context:null,
+  master:null,
+  wind:null,
+  windGain:null,
+  enabled:false,
+  warningPlayed:false
+ };
+
+ function createAudio() {
+
+  const AudioContext =
+   window.AudioContext || window.webkitAudioContext;
+
+  if(!AudioContext) {
+   alert("Audio is not supported by this browser.");
+   return false;
+  }
+
+  if(!AUDIO.context) {
+
+   AUDIO.context = new AudioContext();
+
+   AUDIO.master =
+    AUDIO.context.createGain();
+
+   AUDIO.master.gain.value = 0.35;
+
+   AUDIO.master.connect(
+    AUDIO.context.destination
+   );
+
+   createWind();
+  }
+
+  return true;
+ }
+
+ function createWind() {
+
+  const ctx = AUDIO.context;
+
+  const oscillator =
+   ctx.createOscillator();
+
+  const filter =
+   ctx.createBiquadFilter();
+
+  const gain =
+   ctx.createGain();
+
+  oscillator.type = "sawtooth";
+  oscillator.frequency.value = 48;
+
+  filter.type = "lowpass";
+  filter.frequency.value = 100;
+
+  gain.gain.value = 0;
+
+  oscillator.connect(filter);
+  filter.connect(gain);
+  gain.connect(AUDIO.master);
+
+  oscillator.start();
+
+  AUDIO.wind = oscillator;
+  AUDIO.windGain = gain;
+ }
+
+ function tone(freq,duration,volume) {
+
+  if(!AUDIO.enabled || !AUDIO.context) return;
+
+  const ctx = AUDIO.context;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = "sine";
+  osc.frequency.value = freq;
+
+  gain.gain.setValueAtTime(
+   volume,
+   ctx.currentTime
+  );
+
+  gain.gain.exponentialRampToValueAtTime(
+   0.001,
+   ctx.currentTime + duration
+  );
+
+  osc.connect(gain);
+  gain.connect(AUDIO.master);
+
+  osc.start();
+  osc.stop(ctx.currentTime + duration);
+ }
+
+ function enableAudio() {
+
+  if(!createAudio()) return;
+
+  AUDIO.context.resume();
+
+  AUDIO.enabled = true;
+
+  AUDIO.windGain.gain.setTargetAtTime(
+   0.025,
+   AUDIO.context.currentTime,
+   0.5
+  );
+
+  tone(520,0.12,0.12);
+
+  updateButton();
+ }
+
+ function disableAudio() {
+
+  AUDIO.enabled = false;
+
+  if(AUDIO.context) {
+
+   AUDIO.windGain.gain.setTargetAtTime(
+    0,
+    AUDIO.context.currentTime,
+    0.2
+   );
+  }
+
+  updateButton();
+ }
+
+ function toggleAudio() {
+
+  if(AUDIO.enabled) {
+   disableAudio();
+  } else {
+   enableAudio();
+  }
+ }
+
+ function updateButton() {
+
+  const button =
+   document.getElementById("soundToggle");
+
+  if(!button) return;
+
+  button.textContent =
+   AUDIO.enabled ? "SOUND: ON" : "SOUND: OFF";
+
+  button.style.borderColor =
+   AUDIO.enabled ? "#8eae57" : "#555";
+ }
+
+ function createSoundButton() {
+
+  const button = document.createElement("button");
+
+  button.id = "soundToggle";
+  button.textContent = "SOUND: OFF";
+
+  Object.assign(button.style,{
+   position:"fixed",
+   right:"12px",
+   top:"12px",
+   zIndex:"20",
+   padding:"10px 13px",
+   background:"#101710",
+   color:"#dce8ce",
+   border:"1px solid #555",
+   borderRadius:"6px",
+   fontSize:"11px",
+   fontWeight:"bold",
+   cursor:"pointer"
+  });
+
+  button.addEventListener("click",toggleAudio);
+
+  document.body.appendChild(button);
+ }
+
+ function playClick() {
+  tone(650,0.06,0.07);
+ }
+
+ function checkHealth() {
+
+  if(!AUDIO.enabled || !window.DZ) return;
+
+  const health = DZ.player.health;
+
+  if(health <= 30 && health > 0) {
+
+   if(!AUDIO.warningPlayed) {
+    tone(260,0.22,0.15);
+    AUDIO.warningPlayed = true;
+   }
+
+  } else {
+   AUDIO.warningPlayed = false;
+  }
+ }
+
+ function loop() {
+
+  checkHealth();
+
+  requestAnimationFrame(loop);
+ }
+
+ function init() {
+
+  createSoundButton();
+
+  document.addEventListener("click",event=>{
+
+   if(event.target.closest("button") &&
+      event.target.id !== "soundToggle") {
+
+    playClick();
+   }
+  });
+
+  requestAnimationFrame(loop);
+ }
+
+ init();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — LOOT RESOURCE ENGINE */
+
+(() => {
+
+ const LOOT = {
+  items: {
+   supplies: 0,
+   food: 0,
+   water: 0,
+   medical: 0
+  },
+  collected: new Set(),
+  crates: [
+   {x:900,y:650},
+   {x:1450,y:600},
+   {x:700,y:1100},
+   {x:1700,y:1200},
+   {x:1100,y:1450},
+   {x:1950,y:800},
+   {x:450,y:450},
+   {x:2050,y:1450}
+  ],
+  messageTimer:0
+ };
+
+ const player = DZ.player;
+
+ function distance(a,b) {
+  return Math.hypot(a.x-b.x,a.y-b.y);
+ }
+
+ function showMessage(text) {
+
+  let box=document.getElementById("lootMessage");
+
+  if(!box) {
+   box=document.createElement("div");
+   box.id="lootMessage";
+
+   Object.assign(box.style,{
+    position:"fixed",
+    left:"50%",
+    bottom:"100px",
+    transform:"translateX(-50%)",
+    background:"rgba(5,15,8,.92)",
+    color:"#d8edbd",
+    border:"1px solid #819b60",
+    padding:"11px 16px",
+    borderRadius:"7px",
+    zIndex:"30",
+    fontSize:"12px",
+    fontFamily:"Arial",
+    pointerEvents:"none"
+   });
+
+   document.body.appendChild(box);
+  }
+
+  box.textContent=text;
+  box.style.display="block";
+
+  clearTimeout(LOOT.messageTimer);
+
+  LOOT.messageTimer=setTimeout(()=>{
+   box.style.display="none";
+  },2200);
+ }
+
+ function collect(crate,index) {
+
+  if(LOOT.collected.has(index)) return;
+
+  LOOT.collected.add(index);
+
+  const roll=Math.random();
+
+  let reward="";
+
+  if(roll<0.25) {
+   LOOT.items.food++;
+   reward="FOOD +1";
+  }
+  else if(roll<0.50) {
+   LOOT.items.water++;
+   reward="WATER +1";
+  }
+  else if(roll<0.70) {
+   LOOT.items.medical++;
+   reward="MEDICAL KIT +1";
+  }
+  else {
+   LOOT.items.supplies+=2;
+   reward="SUPPLIES +2";
+  }
+
+  DZ.player.supplies=LOOT.items.supplies;
+
+  showMessage("RESOURCE FOUND: "+reward);
+
+  updateInventory();
+ }
+
+ function updateInventory() {
+
+  const values={
+   supplies:LOOT.items.supplies,
+   food:LOOT.items.food,
+   water:LOOT.items.water,
+   medical:LOOT.items.medical
+  };
+
+  Object.keys(values).forEach(key=>{
+
+   const element=document.getElementById(
+    "inventory-"+key
+   );
+
+   if(element) {
+    element.textContent=values[key];
+   }
+  });
+ }
+
+ function drawCrates() {
+
+  const canvas=document.getElementById("gameCanvas");
+  if(!canvas) return;
+
+  const ctx=canvas.getContext("2d");
+
+  const scale=Math.min(devicePixelRatio||1,2);
+  const width=canvas.width/scale;
+  const height=canvas.height/scale;
+
+  const cameraX=Math.max(
+   0,Math.min(
+    DZ.world.width-width,
+    player.x-width/2
+   )
+  );
+
+  const cameraY=Math.max(
+   0,Math.min(
+    DZ.world.height-height,
+    player.y-height/2
+   )
+  );
+
+  LOOT.crates.forEach((crate,index)=>{
+
+   if(LOOT.collected.has(index)) return;
+
+   const x=crate.x-cameraX;
+   const y=crate.y-cameraY;
+
+   if(x<-30 || y<-30 || x>width+30 || y>height+30)
+    return;
+
+   ctx.save();
+
+   ctx.fillStyle="#80603b";
+   ctx.fillRect(x-11,y-9,22,18);
+
+   ctx.strokeStyle="#d4b078";
+   ctx.lineWidth=2;
+   ctx.strokeRect(x-11,y-9,22,18);
+
+   ctx.beginPath();
+   ctx.moveTo(x-11,y);
+   ctx.lineTo(x+11,y);
+   ctx.stroke();
+
+   ctx.restore();
+  });
+ }
+
+ function update(dt) {
+
+  LOOT.crates.forEach((crate,index)=>{
+
+   if(LOOT.collected.has(index)) return;
+
+   if(distance(player,crate)<35) {
+    collect(crate,index);
+   }
+  });
+ }
+
+ function loop() {
+
+  const status=DZ.status;
+
+  if(status.started && !status.paused) {
+   update(0);
+   drawCrates();
+  }
+
+  requestAnimationFrame(loop);
+ }
+
+ function init() {
+  updateInventory();
+  requestAnimationFrame(loop);
+ }
+
+ init();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — RESOURCE USAGE SYSTEM */
+
+(() => {
+
+ const loot = window.DZLoot;
+
+ if(!loot) {
+  console.error("DZLoot not found. Check Part 9 patch.");
+  return;
+ }
+
+ const panel = document.createElement("div");
+
+ Object.assign(panel.style,{
+  position:"fixed",
+  left:"50%",
+  top:"50%",
+  transform:"translate(-50%,-50%)",
+  width:"min(310px,88vw)",
+  background:"rgba(8,14,9,.97)",
+  border:"1px solid #718b54",
+  borderRadius:"10px",
+  padding:"18px",
+  color:"#e2edda",
+  zIndex:"50",
+  fontFamily:"Arial",
+  display:"none",
+  boxShadow:"0 10px 35px #000"
+ });
+
+ panel.innerHTML = `
+  <h3 style="margin:0 0 14px;color:#b6d58e">
+   SURVIVAL RESOURCES
+  </h3>
+
+  <div id="resourceList"
+   style="font-size:13px;line-height:2">
+  </div>
+
+  <button id="useFood">USE FOOD</button>
+  <button id="useWater">USE WATER</button>
+  <button id="useMedical">USE MEDICAL</button>
+
+  <button id="closeResources"
+   style="background:#512e2e">
+   CLOSE
+  </button>
+
+  <p id="resourceMessage"
+   style="font-size:11px;color:#b9d69b">
+  </p>
+ `;
+
+ document.body.appendChild(panel);
+
+ panel.querySelectorAll("button").forEach(button=>{
+  Object.assign(button.style,{
+   display:"block",
+   width:"100%",
+   marginTop:"9px",
+   padding:"10px",
+   background:"#243522",
+   color:"#fff",
+   border:"1px solid #61794b",
+   borderRadius:"5px",
+   fontWeight:"bold"
+  });
+ });
+
+ function showMessage(message) {
+  document.getElementById("resourceMessage")
+   .textContent=message;
+ }
+
+ function refresh() {
+
+  const items=loot.items;
+
+  document.getElementById("resourceList").innerHTML=`
+   FOOD: ${items.food}<br>
+   WATER: ${items.water}<br>
+   MEDICAL KITS: ${items.medical}<br>
+   SUPPLIES: ${items.supplies}<br>
+   PLAYER HEALTH: ${Math.round(DZ.player.health)}
+  `;
+
+  loot.updateInventory();
+ }
+
+ function useResource(type) {
+
+  const items=loot.items;
+
+  if(items[type]<=0) {
+   showMessage("No "+type.toUpperCase()+" available.");
+   return;
+  }
+
+  if(type==="medical") {
+
+   if(DZ.player.health>=100) {
+    showMessage("Health is already full.");
+    return;
+   }
+
+   items.medical--;
+   DZ.player.health=Math.min(
+    100,DZ.player.health+30
+   );
+
+   showMessage("Medical kit used. Health restored.");
+  }
+
+  if(type==="food") {
+   items.food--;
+   showMessage("Food consumed.");
+  }
+
+  if(type==="water") {
+   items.water--;
+   showMessage("Water consumed.");
+  }
+
+  refresh();
+ }
+
+ document.getElementById("useFood")
+  .addEventListener("click",()=>useResource("food"));
+
+ document.getElementById("useWater")
+  .addEventListener("click",()=>useResource("water"));
+
+ document.getElementById("useMedical")
+  .addEventListener("click",()=>useResource("medical"));
+
+ document.getElementById("closeResources")
+  .addEventListener("click",()=>panel.style.display="none");
+
+ const openButton=document.createElement("button");
+
+ openButton.textContent="RESOURCES";
+
+ Object.assign(openButton.style,{
+  position:"fixed",
+  right:"12px",
+  bottom:"12px",
+  zIndex:"25",
+  padding:"11px",
+  background:"#182519",
+  color:"#e2edda",
+  border:"1px solid #819b60",
+  borderRadius:"6px",
+  fontWeight:"bold"
+ });
+
+ openButton.addEventListener("click",()=>{
+  refresh();
+  panel.style.display="block";
+ });
+
+ document.body.appendChild(openButton);
+
+ setInterval(()=>{
+  if(panel.style.display==="block") refresh();
+ },1000);
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 11
+   SURVIVAL PROGRESSION ENGINE
+*/
+
+(() => {
+
+  const Progress = {
+    level: 1,
+    xp: 0,
+    nextXP: 100,
+    missionsCompleted: 0,
+    collected: 0,
+    startedAt: Date.now()
+  };
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "12px",
+    bottom: "12px",
+    width: "190px",
+    padding: "12px",
+    background: "rgba(5,12,8,.94)",
+    border: "1px solid #718b51",
+    borderRadius: "9px",
+    color: "#e5efcf",
+    fontFamily: "Arial,sans-serif",
+    fontSize: "12px",
+    zIndex: "20",
+    boxShadow: "0 0 15px #000"
+  });
+
+  panel.innerHTML = `
+    <div style="font-weight:bold;color:#c7df8a">
+      SURVIVOR PROGRESS
+    </div>
+
+    <div style="margin-top:9px">
+      LEVEL: <b id="dzLevel">1</b>
+    </div>
+
+    <div style="margin-top:7px">
+      XP: <span id="dzXP">0</span> /
+      <span id="dzNextXP">100</span>
+    </div>
+
+    <div style="
+      height:7px;
+      background:#263324;
+      border-radius:8px;
+      margin-top:6px;
+      overflow:hidden
+    ">
+      <div id="dzXPBar" style="
+        height:100%;
+        width:0%;
+        background:#a6c76a;
+        transition:width .3s
+      "></div>
+    </div>
+
+    <div style="margin-top:9px">
+      ITEMS FOUND: <b id="dzFound">0</b>
+    </div>
+
+    <div style="margin-top:5px">
+      MISSIONS: <b id="dzMissions">0</b>
+    </div>
+  `;
+
+  document.body.appendChild(panel);
+
+  function refresh() {
+    document.getElementById("dzLevel").textContent =
+      Progress.level;
+
+    document.getElementById("dzXP").textContent =
+      Progress.xp;
+
+    document.getElementById("dzNextXP").textContent =
+      Progress.nextXP;
+
+    document.getElementById("dzXPBar").style.width =
+      Math.min(100, (Progress.xp / Progress.nextXP) * 100) + "%";
+
+    document.getElementById("dzFound").textContent =
+      Progress.collected;
+
+    document.getElementById("dzMissions").textContent =
+      Progress.missionsCompleted;
+  }
+
+  function addXP(amount) {
+    Progress.xp += amount;
+
+    while (Progress.xp >= Progress.nextXP) {
+      Progress.xp -= Progress.nextXP;
+      Progress.level++;
+      Progress.nextXP += 50;
+
+      notify("SURVIVOR LEVEL UP! LEVEL " + Progress.level);
+    }
+
+    refresh();
+  }
+
+  function notify(message) {
+    let box = document.getElementById("dzProgressMessage");
+
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "dzProgressMessage";
+
+      Object.assign(box.style, {
+        position: "fixed",
+        top: "18%",
+        left: "50%",
+        transform: "translateX(-50%)",
+        padding: "12px 18px",
+        background: "#152417",
+        color: "#d9efad",
+        border: "1px solid #9ebd72",
+        borderRadius: "7px",
+        fontFamily: "Arial",
+        fontWeight: "bold",
+        zIndex: "40"
+      });
+
+      document.body.appendChild(box);
+    }
+
+    box.textContent = message;
+    box.style.display = "block";
+
+    clearTimeout(box.timer);
+
+    box.timer = setTimeout(() => {
+      box.style.display = "none";
+    }, 2200);
+  }
+
+  // Public functions for future game parts
+  window.DZProgress = {
+    addXP,
+
+    itemFound() {
+      Progress.collected++;
+      addXP(10);
+      refresh();
+    },
+
+    missionCompleted() {
+      Progress.missionsCompleted++;
+      addXP(50);
+      refresh();
+    },
+
+    get status() {
+      return { ...Progress };
+    }
+  };
+
+  refresh();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 12
+   SAVE & LOAD SYSTEM
+*/
+
+(() => {
+
+  const SAVE_KEY = "AK48_DEAD_ZONE_SAVE_V1";
+
+  function getSaveData() {
+    return {
+      version: 1,
+      savedAt: Date.now(),
+
+      player: {
+        x: DZ.player.x,
+        y: DZ.player.y,
+        health: DZ.player.health,
+        supplies: DZ.player.supplies
+      },
+
+      progress: window.DZProgress
+        ? window.DZProgress.status
+        : null,
+
+      resources: window.DZLoot
+        ? { ...window.DZLoot.items }
+        : null
+    };
+  }
+
+  function saveGame() {
+    try {
+      localStorage.setItem(
+        SAVE_KEY,
+        JSON.stringify(getSaveData())
+      );
+
+      showStatus("GAME SAVED SUCCESSFULLY");
+    } catch (error) {
+      showStatus("SAVE FAILED");
+      console.error("DZ Save Error:", error);
+    }
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+
+      if (!raw) {
+        showStatus("NO SAVED GAME FOUND");
+        return;
+      }
+
+      const data = JSON.parse(raw);
+
+      if (
+        !data ||
+        data.version !== 1 ||
+        !data.player
+      ) {
+        showStatus("SAVE DATA INVALID");
+        return;
+      }
+
+      const p = data.player;
+
+      if (
+        Number.isFinite(p.x) &&
+        Number.isFinite(p.y) &&
+        Number.isFinite(p.health) &&
+        Number.isFinite(p.supplies)
+      ) {
+        DZ.player.x = Math.max(
+          0,
+          Math.min(DZ.world.width, p.x)
+        );
+
+        DZ.player.y = Math.max(
+          0,
+          Math.min(DZ.world.height, p.y)
+        );
+
+        DZ.player.health = Math.max(
+          0,
+          Math.min(100, p.health)
+        );
+
+        DZ.player.supplies = Math.max(
+          0,
+          p.supplies
+        );
+      }
+
+      showStatus("SAVE DATA LOADED");
+
+    } catch (error) {
+      showStatus("LOAD FAILED");
+      console.error("DZ Load Error:", error);
+    }
+  }
+
+  function showStatus(message) {
+    let box = document.getElementById("dzSaveMessage");
+
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "dzSaveMessage";
+
+      Object.assign(box.style, {
+        position: "fixed",
+        top: "25%",
+        left: "50%",
+        transform: "translateX(-50%)",
+        background: "#101d12",
+        color: "#d9efad",
+        border: "1px solid #819b60",
+        padding: "12px 17px",
+        borderRadius: "8px",
+        fontFamily: "Arial",
+        fontSize: "12px",
+        zIndex: "100"
+      });
+
+      document.body.appendChild(box);
+    }
+
+    box.textContent = message;
+    box.style.display = "block";
+
+    clearTimeout(box.timer);
+
+    box.timer = setTimeout(() => {
+      box.style.display = "none";
+    }, 2200);
+  }
+
+  const controls = document.createElement("div");
+
+  Object.assign(controls.style, {
+    position: "fixed",
+    left: "12px",
+    bottom: "105px",
+    display: "flex",
+    gap: "7px",
+    zIndex: "25"
+  });
+
+  controls.innerHTML = `
+    <button id="dzSaveButton">SAVE</button>
+    <button id="dzLoadButton">LOAD</button>
+  `;
+
+  document.body.appendChild(controls);
+
+  controls.querySelectorAll("button").forEach(button => {
+    Object.assign(button.style, {
+      background: "#172719",
+      color: "#d9efad",
+      border: "1px solid #819b60",
+      padding: "9px 13px",
+      borderRadius: "6px",
+      fontWeight: "bold"
+    });
+  });
+
+  document.getElementById("dzSaveButton")
+    .addEventListener("click", saveGame);
+
+  document.getElementById("dzLoadButton")
+    .addEventListener("click", loadGame);
+
+  window.DZSave = {
+    save: saveGame,
+    load: loadGame
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 13
+   ACHIEVEMENT SYSTEM
+*/
+
+(() => {
+
+  const KEY = "DZ_ACHIEVEMENTS_V1";
+
+  const achievements = [
+    {
+      id: "first_supply",
+      name: "FIRST DISCOVERY",
+      description: "Find your first resource.",
+      reward: 20
+    },
+    {
+      id: "collector",
+      name: "RESOURCE COLLECTOR",
+      description: "Find 5 resources.",
+      reward: 50
+    },
+    {
+      id: "survivor",
+      name: "STRONG SURVIVOR",
+      description: "Reach survivor level 3.",
+      reward: 100
+    },
+    {
+      id: "mission",
+      name: "MISSION COMPLETE",
+      description: "Complete your first mission.",
+      reward: 50
+    }
+  ];
+
+  let unlocked = [];
+
+  try {
+    unlocked = JSON.parse(
+      localStorage.getItem(KEY) || "[]"
+    );
+
+    if (!Array.isArray(unlocked)) unlocked = [];
+  } catch (error) {
+    unlocked = [];
+  }
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    right: "12px",
+    top: "105px",
+    width: "220px",
+    maxHeight: "45vh",
+    overflowY: "auto",
+    padding: "12px",
+    background: "rgba(5,12,8,.96)",
+    border: "1px solid #819b60",
+    borderRadius: "9px",
+    color: "#e5efcf",
+    fontFamily: "Arial",
+    fontSize: "12px",
+    zIndex: "24",
+    display: "none"
+  });
+
+  panel.innerHTML = `
+    <div style="font-weight:bold;color:#c7df8a">
+      ACHIEVEMENTS
+    </div>
+    <div id="dzAchievementList"></div>
+  `;
+
+  document.body.appendChild(panel);
+
+  const toggle = document.createElement("button");
+
+  toggle.textContent = "BADGES";
+
+  Object.assign(toggle.style, {
+    position: "fixed",
+    right: "12px",
+    top: "65px",
+    background: "#172719",
+    color: "#d9efad",
+    border: "1px solid #819b60",
+    padding: "8px 12px",
+    borderRadius: "6px",
+    zIndex: "25"
+  });
+
+  document.body.appendChild(toggle);
+
+  toggle.addEventListener("click", () => {
+    panel.style.display =
+      panel.style.display === "none" ? "block" : "none";
+
+    render();
+  });
+
+  function render() {
+    const list = document.getElementById(
+      "dzAchievementList"
+    );
+
+    list.innerHTML = "";
+
+    achievements.forEach(item => {
+      const done = unlocked.includes(item.id);
+
+      const card = document.createElement("div");
+
+      Object.assign(card.style, {
+        padding: "9px 0",
+        borderBottom: "1px solid #344332",
+        opacity: done ? "1" : ".55"
+      });
+
+      const heading = document.createElement("b");
+      heading.textContent =
+        (done ? "✓ " : "🔒 ") + item.name;
+
+      const description = document.createElement("div");
+      description.textContent = item.description;
+
+      const reward = document.createElement("small");
+      reward.textContent = "Reward: " + item.reward + " XP";
+
+      card.append(heading, description, reward);
+      list.appendChild(card);
+    });
+  }
+
+  function unlock(id) {
+    const item = achievements.find(a => a.id === id);
+
+    if (!item || unlocked.includes(id)) return;
+
+    unlocked.push(id);
+
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(unlocked)
+      );
+    } catch (error) {
+      console.error("Achievement save failed", error);
+    }
+
+    if (window.DZProgress) {
+      window.DZProgress.addXP(item.reward);
+    }
+
+    render();
+    notify("ACHIEVEMENT UNLOCKED: " + item.name);
+  }
+
+  function notify(message) {
+    let box = document.getElementById("dzAchievementMessage");
+
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "dzAchievementMessage";
+
+      Object.assign(box.style, {
+        position: "fixed",
+        top: "15%",
+        left: "50%",
+        transform: "translateX(-50%)",
+        background: "#18291a",
+        color: "#d9efad",
+        padding: "12px 16px",
+        border: "1px solid #9ebd72",
+        borderRadius: "8px",
+        zIndex: "100",
+        fontFamily: "Arial",
+        fontWeight: "bold"
+      });
+
+      document.body.appendChild(box);
+    }
+
+    box.textContent = message;
+    box.style.display = "block";
+
+    clearTimeout(box.timer);
+
+    box.timer = setTimeout(() => {
+      box.style.display = "none";
+    }, 2500);
+  }
+
+  window.DZAchievements = {
+    unlock,
+
+    check() {
+      const progress = window.DZProgress
+        ? window.DZProgress.status
+        : null;
+
+      if (!progress) return;
+
+      if (progress.collected >= 1)
+        unlock("first_supply");
+
+      if (progress.collected >= 5)
+        unlock("collector");
+
+      if (progress.level >= 3)
+        unlock("survivor");
+
+      if (progress.missionsCompleted >= 1)
+        unlock("mission");
+    },
+
+    get unlocked() {
+      return [...unlocked];
+    }
+  };
+
+  render();
+
+  setInterval(() => {
+    window.DZAchievements.check();
+  }, 2000);
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 14
+   SETTINGS & GAME CONTROL
+*/
+
+(() => {
+
+  const KEY = "DZ_SETTINGS_V1";
+
+  const defaults = {
+    quality: "HIGH",
+    showHUD: true,
+    showMap: true,
+    weather: true,
+    sound: true
+  };
+
+  let settings = { ...defaults };
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) || "{}"
+    );
+
+    settings = { ...defaults, ...saved };
+  } catch (error) {}
+
+  const button = document.createElement("button");
+  button.textContent = "SETTINGS";
+
+  Object.assign(button.style, {
+    position: "fixed",
+    right: "12px",
+    top: "15px",
+    zIndex: "80",
+    padding: "9px 13px",
+    background: "#172719",
+    color: "#d9efad",
+    border: "1px solid #819b60",
+    borderRadius: "6px",
+    fontWeight: "bold"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    top: "50%",
+    left: "50%",
+    transform: "translate(-50%,-50%)",
+    width: "min(300px,90vw)",
+    padding: "17px",
+    background: "#09130b",
+    color: "#e5efcf",
+    border: "1px solid #819b60",
+    borderRadius: "10px",
+    zIndex: "90",
+    display: "none",
+    fontFamily: "Arial"
+  });
+
+  panel.innerHTML = `
+    <h3 style="color:#c7df8a;margin-top:0">
+      GAME SETTINGS
+    </h3>
+
+    <label>Graphics Quality</label>
+    <select id="dzQuality" style="width:100%;padding:8px;margin:8px 0">
+      <option value="LOW">LOW</option>
+      <option value="MEDIUM">MEDIUM</option>
+      <option value="HIGH">HIGH</option>
+    </select>
+
+    <label style="display:block;margin:10px 0">
+      <input type="checkbox" id="dzHUD"> Show HUD
+    </label>
+
+    <label style="display:block;margin:10px 0">
+      <input type="checkbox" id="dzMap"> Show Mini Map
+    </label>
+
+    <label style="display:block;margin:10px 0">
+      <input type="checkbox" id="dzWeather"> Weather Effects
+    </label>
+
+    <label style="display:block;margin:10px 0">
+      <input type="checkbox" id="dzSound"> Sound
+    </label>
+
+    <button id="dzApply" style="
+      width:100%;
+      padding:10px;
+      background:#29452a;
+      color:white;
+      border:1px solid #819b60;
+      border-radius:6px;
+      margin-top:10px
+    ">SAVE SETTINGS</button>
+
+    <button id="dzClose" style="
+      width:100%;
+      padding:9px;
+      margin-top:7px;
+      background:#222;
+      color:white;
+      border:1px solid #555;
+      border-radius:6px
+    ">CLOSE</button>
+  `;
+
+  document.body.appendChild(panel);
+
+  function save() {
+    settings.quality =
+      document.getElementById("dzQuality").value;
+
+    settings.showHUD =
+      document.getElementById("dzHUD").checked;
+
+    settings.showMap =
+      document.getElementById("dzMap").checked;
+
+    settings.weather =
+      document.getElementById("dzWeather").checked;
+
+    settings.sound =
+      document.getElementById("dzSound").checked;
+
+    try {
+      localStorage.setItem(KEY, JSON.stringify(settings));
+    } catch (error) {}
+
+    apply();
+    panel.style.display = "none";
+  }
+
+  function apply() {
+    const hud = document.querySelector(".hud");
+
+    if (hud) {
+      hud.style.display =
+        settings.showHUD ? "" : "none";
+    }
+
+    const map = document.getElementById("miniMapCanvas");
+
+    if (map) {
+      map.style.display =
+        settings.showMap ? "" : "none";
+    }
+
+    const weather = document.getElementById("weatherOverlay");
+
+    if (weather) {
+      weather.style.display =
+        settings.weather ? "" : "none";
+    }
+
+    const soundButton = document.getElementById("soundToggle");
+
+    if (soundButton) {
+      soundButton.style.display =
+        settings.sound ? "" : "none";
+    }
+
+    document.body.dataset.dzQuality = settings.quality;
+  }
+
+  function open() {
+    document.getElementById("dzQuality").value =
+      settings.quality;
+
+    document.getElementById("dzHUD").checked =
+      settings.showHUD;
+
+    document.getElementById("dzMap").checked =
+      settings.showMap;
+
+    document.getElementById("dzWeather").checked =
+      settings.weather;
+
+    document.getElementById("dzSound").checked =
+      settings.sound;
+
+    panel.style.display = "block";
+  }
+
+  button.addEventListener("click", () => {
+    if (panel.style.display === "none") open();
+    else panel.style.display = "none";
+  });
+
+  document.getElementById("dzApply")
+    .addEventListener("click", save);
+
+  document.getElementById("dzClose")
+    .addEventListener("click", () => {
+      panel.style.display = "none";
+    });
+
+  window.DZSettings = {
+    get status() {
+      return { ...settings };
+    },
+    apply
+  };
+
+  apply();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 15
+   INTERACTIVE WORLD EVENTS
+*/
+
+(() => {
+
+  const Events = {
+    history: [],
+    active: null,
+    lastEvent: 0,
+    interval: 45000
+  };
+
+  const eventTypes = [
+    {
+      title: "SUPPLY SIGNAL",
+      message: "A possible supply signal has appeared in the region.",
+      duration: 12000
+    },
+    {
+      title: "WEATHER ALERT",
+      message: "Weather conditions are changing across the region.",
+      duration: 12000
+    },
+    {
+      title: "SHELTER UPDATE",
+      message: "Survivor shelters remain available on the map.",
+      duration: 12000
+    },
+    {
+      title: "RADIO TRANSMISSION",
+      message: "An unknown radio transmission was detected.",
+      duration: 12000
+    },
+    {
+      title: "REGION UPDATE",
+      message: "The surrounding region has become more active.",
+      duration: 12000
+    }
+  ];
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "50%",
+    top: "12px",
+    transform: "translateX(-50%)",
+    width: "min(310px,90vw)",
+    padding: "12px",
+    background: "rgba(7,17,9,.96)",
+    color: "#e5efcf",
+    border: "1px solid #819b60",
+    borderRadius: "8px",
+    fontFamily: "Arial",
+    zIndex: "110",
+    display: "none",
+    textAlign: "center",
+    boxShadow: "0 4px 18px #000"
+  });
+
+  panel.innerHTML = `
+    <b id="dzEventTitle" style="color:#c7df8a"></b>
+    <div id="dzEventMessage" style="margin-top:7px"></div>
+  `;
+
+  document.body.appendChild(panel);
+
+  const historyButton = document.createElement("button");
+
+  historyButton.textContent = "EVENT LOG";
+
+  Object.assign(historyButton.style, {
+    position: "fixed",
+    right: "12px",
+    bottom: "12px",
+    padding: "9px 12px",
+    background: "#172719",
+    color: "#d9efad",
+    border: "1px solid #819b60",
+    borderRadius: "6px",
+    zIndex: "25"
+  });
+
+  document.body.appendChild(historyButton);
+
+  const historyPanel = document.createElement("div");
+
+  Object.assign(historyPanel.style, {
+    position: "fixed",
+    right: "12px",
+    bottom: "55px",
+    width: "min(260px,85vw)",
+    maxHeight: "35vh",
+    overflowY: "auto",
+    padding: "12px",
+    background: "#09130b",
+    color: "#e5efcf",
+    border: "1px solid #819b60",
+    borderRadius: "8px",
+    zIndex: "26",
+    display: "none",
+    fontFamily: "Arial",
+    fontSize: "12px"
+  });
+
+  document.body.appendChild(historyPanel);
+
+  function showEvent(event) {
+    Events.active = event;
+
+    Events.history.unshift({
+      title: event.title,
+      message: event.message,
+      time: new Date().toLocaleTimeString()
+    });
+
+    Events.history =
+      Events.history.slice(0, 12);
+
+    document.getElementById("dzEventTitle")
+      .textContent = event.title;
+
+    document.getElementById("dzEventMessage")
+      .textContent = event.message;
+
+    panel.style.display = "block";
+
+    clearTimeout(panel.timer);
+
+    panel.timer = setTimeout(() => {
+      panel.style.display = "none";
+      Events.active = null;
+    }, event.duration);
+
+    renderHistory();
+  }
+
+  function renderHistory() {
+    historyPanel.innerHTML = "";
+
+    const heading = document.createElement("b");
+    heading.textContent = "WORLD EVENT HISTORY";
+    historyPanel.appendChild(heading);
+
+    if (!Events.history.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No events recorded yet.";
+      historyPanel.appendChild(empty);
+      return;
+    }
+
+    Events.history.forEach(item => {
+      const row = document.createElement("div");
+
+      row.style.padding = "8px 0";
+      row.style.borderBottom = "1px solid #344332";
+
+      const title = document.createElement("b");
+      title.textContent = item.title;
+
+      const message = document.createElement("div");
+      message.textContent = item.message;
+
+      const time = document.createElement("small");
+      time.textContent = item.time;
+
+      row.append(title, message, time);
+      historyPanel.appendChild(row);
+    });
+  }
+
+  function randomEvent() {
+    if (!window.DZ) return;
+
+    const event = eventTypes[
+      Math.floor(Math.random() * eventTypes.length)
+    ];
+
+    showEvent(event);
+    Events.lastEvent = Date.now();
+  }
+
+  historyButton.addEventListener("click", () => {
+    historyPanel.style.display =
+      historyPanel.style.display === "none"
+        ? "block"
+        : "none";
+
+    renderHistory();
+  });
+
+  window.DZEvents = {
+    trigger(title, message) {
+      showEvent({
+        title: String(title),
+        message: String(message),
+        duration: 12000
+      });
+    },
+
+    get history() {
+      return [...Events.history];
+    }
+  };
+
+  setInterval(() => {
+    if (!window.DZ || !DZ.status) return;
+
+    if (!DZ.status.started || DZ.status.paused) return;
+
+    if (Date.now() - Events.lastEvent >= Events.interval) {
+      randomEvent();
+    }
+  }, 5000);
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 16
+   PLAYER PROFILE & STATISTICS
+*/
+
+(() => {
+
+  const profile = {
+    name: "SURVIVOR",
+    gamesPlayed: 0,
+    totalPlayTime: 0,
+    bestLevel: 1,
+    totalResources: 0,
+    totalMissions: 0,
+    sessionStarted: null
+  };
+
+  const KEY = "DZ_PLAYER_PROFILE_V1";
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) || "{}"
+    );
+
+    Object.assign(profile, saved);
+  } catch (error) {}
+
+  const button = document.createElement("button");
+
+  button.textContent = "PROFILE";
+
+  Object.assign(button.style, {
+    position: "fixed",
+    right: "12px",
+    top: "150px",
+    padding: "9px 12px",
+    background: "#172719",
+    color: "#d9efad",
+    border: "1px solid #819b60",
+    borderRadius: "6px",
+    zIndex: "25"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%,-50%)",
+    width: "min(320px,90vw)",
+    padding: "16px",
+    background: "#09130b",
+    color: "#e5efcf",
+    border: "1px solid #819b60",
+    borderRadius: "10px",
+    zIndex: "95",
+    display: "none",
+    fontFamily: "Arial"
+  });
+
+  panel.innerHTML = `
+    <h3 style="color:#c7df8a;margin-top:0">
+      PLAYER PROFILE
+    </h3>
+
+    <div id="dzProfileStats"></div>
+
+    <button id="dzProfileClose" style="
+      width:100%;
+      padding:10px;
+      margin-top:12px;
+      background:#29452a;
+      color:white;
+      border:1px solid #819b60;
+      border-radius:6px
+    ">CLOSE</button>
+  `;
+
+  document.body.appendChild(panel);
+
+  function save() {
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(profile)
+      );
+    } catch (error) {}
+  }
+
+  function render() {
+    const progress = window.DZProgress
+      ? window.DZProgress.status
+      : null;
+
+    const stats = document.getElementById(
+      "dzProfileStats"
+    );
+
+    const values = [
+      ["PLAYER", profile.name],
+      ["GAMES PLAYED", profile.gamesPlayed],
+      ["TOTAL PLAY TIME", Math.floor(profile.totalPlayTime / 60) + " minutes"],
+      ["BEST LEVEL", Math.max(
+        profile.bestLevel,
+        progress ? progress.level : 1
+      )],
+      ["RESOURCES FOUND", profile.totalResources],
+      ["MISSIONS COMPLETED", profile.totalMissions],
+      ["CURRENT LEVEL", progress ? progress.level : 1],
+      ["CURRENT XP", progress ? progress.xp : 0]
+    ];
+
+    stats.innerHTML = "";
+
+    values.forEach(([label, value]) => {
+      const row = document.createElement("div");
+
+      row.style.padding = "8px 0";
+      row.style.borderBottom = "1px solid #344332";
+
+      const strong = document.createElement("b");
+      strong.textContent = label + ": ";
+
+      const span = document.createElement("span");
+      span.textContent = value;
+
+      row.append(strong, span);
+      stats.appendChild(row);
+    });
+  }
+
+  button.addEventListener("click", () => {
+    render();
+
+    panel.style.display =
+      panel.style.display === "none"
+        ? "block"
+        : "none";
+  });
+
+  document.getElementById("dzProfileClose")
+    .addEventListener("click", () => {
+      panel.style.display = "none";
+    });
+
+  function beginSession() {
+    if (profile.sessionStarted !== null) return;
+
+    profile.gamesPlayed++;
+    profile.sessionStarted = Date.now();
+    save();
+  }
+
+  function updateSession() {
+    if (profile.sessionStarted === null) return;
+
+    profile.totalPlayTime += 1;
+    save();
+  }
+
+  window.DZProfile = {
+    beginSession,
+
+    addResource() {
+      profile.totalResources++;
+      save();
+    },
+
+    completeMission() {
+      profile.totalMissions++;
+      save();
+    },
+
+    update() {
+      const p = window.DZProgress
+        ? window.DZProgress.status
+        : null;
+
+      if (p) {
+        profile.bestLevel = Math.max(
+          profile.bestLevel,
+          p.level
+        );
+      }
+
+      save();
+    },
+
+    get status() {
+      return { ...profile };
+    }
+  };
+
+  setInterval(() => {
+    if (!window.DZ || !DZ.status) return;
+
+    if (DZ.status.started && !DZ.status.paused) {
+      beginSession();
+      updateSession();
+      window.DZProfile.update();
+    }
+  }, 1000);
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 17
+   INTERACTION & WORLD INSPECTION
+*/
+
+(() => {
+
+  const INTERACTION_DISTANCE = 115;
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "50%",
+    bottom: "25px",
+    transform: "translateX(-50%)",
+    width: "min(280px,85vw)",
+    padding: "12px",
+    background: "rgba(5,14,7,.95)",
+    color: "#e5efcf",
+    border: "1px solid #819b60",
+    borderRadius: "9px",
+    textAlign: "center",
+    fontFamily: "Arial",
+    zIndex: "35",
+    display: "none"
+  });
+
+  panel.innerHTML = `
+    <b id="dzNearbyTitle" style="color:#c7df8a">
+      NEARBY
+    </b>
+    <div id="dzNearbyDescription"
+      style="margin-top:6px;font-size:12px">
+    </div>
+  `;
+
+  document.body.appendChild(panel);
+
+  const button = document.createElement("button");
+
+  button.textContent = "INTERACT";
+
+  Object.assign(button.style, {
+    position: "fixed",
+    left: "50%",
+    bottom: "85px",
+    transform: "translateX(-50%)",
+    padding: "12px 23px",
+    background: "#29452a",
+    color: "#fff",
+    border: "1px solid #a5c47b",
+    borderRadius: "8px",
+    fontWeight: "bold",
+    zIndex: "36",
+    display: "none"
+  });
+
+  document.body.appendChild(button);
+
+  let nearby = null;
+
+  function distance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  function findNearby() {
+    if (!window.DZ || !DZ.status.started) return null;
+
+    const player = DZ.player;
+
+    const locations = [
+      { x: 1200, y: 900, name: "CENTRAL SHELTER",
+        description: "A protected survivor shelter." },
+
+      { x: 500, y: 1450, name: "FIELD CAMP",
+        description: "A small survivor camp." },
+
+      { x: 1950, y: 350, name: "NORTH OUTPOST",
+        description: "An abandoned outpost." }
+    ];
+
+    let closest = null;
+    let closestDistance = INTERACTION_DISTANCE;
+
+    locations.forEach(place => {
+      const d = distance(player, place);
+
+      if (d < closestDistance) {
+        closest = place;
+        closestDistance = d;
+      }
+    });
+
+    if (window.DZLoot) {
+      DZLoot.crates.forEach((crate, index) => {
+        if (DZLoot.collected.has(index)) return;
+
+        const d = distance(player, crate);
+
+        if (d < closestDistance) {
+          closest = {
+            x: crate.x,
+            y: crate.y,
+            name: "SUPPLY CRATE",
+            description: "A resource container is nearby.",
+            crateIndex: index
+          };
+
+          closestDistance = d;
+        }
+      });
+    }
+
+    return closest;
+  }
+
+  function refresh() {
+    nearby = findNearby();
+
+    if (nearby) {
+      panel.style.display = "block";
+      button.style.display = "block";
+
+      document.getElementById("dzNearbyTitle")
+        .textContent = nearby.name;
+
+      document.getElementById("dzNearbyDescription")
+        .textContent = nearby.description;
+    } else {
+      panel.style.display = "none";
+      button.style.display = "none";
+    }
+  }
+
+  function interact() {
+    if (!nearby || !window.DZ) return;
+
+    if (nearby.crateIndex !== undefined) {
+      const crate = DZLoot.crates[nearby.crateIndex];
+
+      if (crate && distance(DZ.player, crate) < 115) {
+        showMessage("Move closer to collect this supply.");
+      }
+
+      return;
+    }
+
+    if (distance(DZ.player, nearby) > INTERACTION_DISTANCE) {
+      showMessage("Move closer to interact.");
+      return;
+    }
+
+    if (window.DZEvents) {
+      DZEvents.trigger(
+        nearby.name,
+        nearby.description
+      );
+    }
+
+    showMessage("LOCATION INSPECTED: " + nearby.name);
+  }
+
+  function showMessage(message) {
+    let box = document.getElementById("dzInteractionMessage");
+
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "dzInteractionMessage";
+
+      Object.assign(box.style, {
+        position: "fixed",
+        top: "35%",
+        left: "50%",
+        transform: "translateX(-50%)",
+        background: "#152417",
+        color: "#d9efad",
+        border: "1px solid #819b60",
+        padding: "11px 15px",
+        borderRadius: "7px",
+        zIndex: "120",
+        fontFamily: "Arial"
+      });
+
+      document.body.appendChild(box);
+    }
+
+    box.textContent = message;
+    box.style.display = "block";
+
+    clearTimeout(box.timer);
+
+    box.timer = setTimeout(() => {
+      box.style.display = "none";
+    }, 2200);
+  }
+
+  button.addEventListener("click", interact);
+
+  window.addEventListener("keydown", event => {
+    if (
+      event.key.toLowerCase() === "e" &&
+      !event.repeat
+    ) {
+      interact();
+    }
+  });
+
+  setInterval(refresh, 300);
+
+  window.DZInteraction = {
+    refresh,
+    interact,
+    get nearby() {
+      return nearby;
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 18
+   SURVIVOR JOURNAL & DISCOVERY SYSTEM
+*/
+
+(() => {
+
+  const SAVE_KEY = "DZ_JOURNAL_V1";
+
+  const locations = [
+    {
+      x: 1200, y: 900,
+      name: "CENTRAL SHELTER",
+      note: "A protected location for survivors."
+    },
+    {
+      x: 500, y: 1450,
+      name: "FIELD CAMP",
+      note: "An old survivor camp."
+    },
+    {
+      x: 1950, y: 350,
+      name: "NORTH OUTPOST",
+      note: "An abandoned observation point."
+    },
+    {
+      x: 900, y: 650,
+      name: "OLD STORAGE",
+      note: "An abandoned storage location."
+    },
+    {
+      x: 1700, y: 1200,
+      name: "EASTERN DISTRICT",
+      note: "An unexplored district."
+    }
+  ];
+
+  let discovered = [];
+
+  try {
+    discovered = JSON.parse(
+      localStorage.getItem(SAVE_KEY) || "[]"
+    );
+
+    if (!Array.isArray(discovered)) discovered = [];
+  } catch (error) {
+    discovered = [];
+  }
+
+  const button = document.createElement("button");
+  button.textContent = "JOURNAL";
+
+  Object.assign(button.style, {
+    position: "fixed",
+    left: "12px",
+    top: "190px",
+    padding: "10px 14px",
+    background: "#18291b",
+    color: "#e4efc8",
+    border: "1px solid #91a96b",
+    borderRadius: "7px",
+    zIndex: "45",
+    fontWeight: "bold"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%,-50%)",
+    width: "min(340px,90vw)",
+    maxHeight: "70vh",
+    overflowY: "auto",
+    padding: "16px",
+    background: "#09120b",
+    color: "#e5efcf",
+    border: "1px solid #8da96b",
+    borderRadius: "10px",
+    zIndex: "100",
+    display: "none",
+    fontFamily: "Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function save() {
+    try {
+      localStorage.setItem(
+        SAVE_KEY,
+        JSON.stringify(discovered)
+      );
+    } catch (error) {
+      console.warn("Journal save unavailable.");
+    }
+  }
+
+  function render() {
+    panel.innerHTML = `
+      <h3 style="color:#c6df91;margin-top:0">
+        SURVIVOR JOURNAL
+      </h3>
+
+      <p style="font-size:12px;color:#aab99b">
+        DISCOVERED LOCATIONS:
+        ${discovered.length}/${locations.length}
+      </p>
+
+      <div id="dzJournalEntries"></div>
+
+      <button id="dzJournalClose"
+        style="width:100%;padding:11px;margin-top:14px;
+        background:#29452a;color:white;border:0;
+        border-radius:6px">
+        CLOSE JOURNAL
+      </button>
+    `;
+
+    const entries = panel.querySelector(
+      "#dzJournalEntries"
+    );
+
+    locations.forEach((place, index) => {
+      const found = discovered.includes(index);
+
+      const item = document.createElement("div");
+
+      Object.assign(item.style, {
+        padding: "10px",
+        marginTop: "8px",
+        background: "#142017",
+        border: "1px solid #354a36",
+        borderRadius: "6px"
+      });
+
+      const title = document.createElement("b");
+      title.textContent = found
+        ? "✓ " + place.name
+        : "??? UNKNOWN LOCATION";
+
+      const description = document.createElement("div");
+      description.style.fontSize = "12px";
+      description.style.marginTop = "5px";
+      description.style.color = "#b8c5aa";
+
+      description.textContent = found
+        ? place.note
+        : "Explore the world to discover this location.";
+
+      item.append(title, description);
+      entries.appendChild(item);
+    });
+
+    panel.querySelector("#dzJournalClose")
+      .addEventListener("click", close);
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  function discover(index) {
+    if (discovered.includes(index)) return;
+
+    discovered.push(index);
+    save();
+    render();
+
+    if (window.DZEvents) {
+      DZEvents.trigger(
+        "NEW DISCOVERY",
+        locations[index].name + " discovered."
+      );
+    }
+  }
+
+  function update() {
+    if (!window.DZ || !DZ.status.started) return;
+    if (DZ.status.paused) return;
+
+    const player = DZ.player;
+
+    locations.forEach((place, index) => {
+      const distance = Math.hypot(
+        player.x - place.x,
+        player.y - place.y
+      );
+
+      if (distance < 140) {
+        discover(index);
+      }
+    });
+  }
+
+  button.addEventListener("click", open);
+
+  window.addEventListener("keydown", event => {
+    if (
+      event.key.toLowerCase() === "j" &&
+      !event.repeat
+    ) {
+      if (panel.style.display === "none") open();
+      else close();
+    }
+  });
+
+  setInterval(update, 1000);
+
+  window.DZJournal = {
+    open,
+    close,
+    update,
+    get discovered() {
+      return discovered.slice();
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 19
+   DYNAMIC MISSION SYSTEM
+*/
+
+(() => {
+
+  const missions = [
+    {
+      id: 1,
+      title: "FIRST EXPLORATION",
+      description: "Discover your first location.",
+      target: 1,
+      reward: 30,
+      type: "discovery",
+      done: false
+    },
+    {
+      id: 2,
+      title: "WORLD EXPLORER",
+      description: "Discover three locations.",
+      target: 3,
+      reward: 60,
+      type: "discovery",
+      done: false
+    },
+    {
+      id: 3,
+      title: "SURVIVOR LEVEL",
+      description: "Reach level 2.",
+      target: 2,
+      reward: 50,
+      type: "level",
+      done: false
+    }
+  ];
+
+  const KEY = "DZ_MISSIONS_V1";
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) || "[]"
+    );
+
+    if (Array.isArray(saved)) {
+      missions.forEach(mission => {
+        if (saved.includes(mission.id)) {
+          mission.done = true;
+        }
+      });
+    }
+  } catch (error) {}
+
+  const button = document.createElement("button");
+  button.textContent = "MISSIONS";
+
+  Object.assign(button.style, {
+    position: "fixed",
+    left: "12px",
+    top: "235px",
+    padding: "10px 14px",
+    background: "#273d25",
+    color: "#fff",
+    border: "1px solid #a4bd77",
+    borderRadius: "7px",
+    zIndex: "45",
+    fontWeight: "bold"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%,-50%)",
+    width: "min(350px,90vw)",
+    maxHeight: "70vh",
+    overflowY: "auto",
+    padding: "16px",
+    background: "#09120b",
+    color: "#e5efcf",
+    border: "1px solid #91a96b",
+    borderRadius: "10px",
+    zIndex: "110",
+    display: "none",
+    fontFamily: "Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function save() {
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(
+          missions.filter(m => m.done).map(m => m.id)
+        )
+      );
+    } catch (error) {}
+  }
+
+  function getProgress(mission) {
+    if (mission.type === "discovery") {
+      return window.DZJournal
+        ? DZJournal.discovered.length
+        : 0;
+    }
+
+    if (mission.type === "level") {
+      return window.DZProgress
+        ? DZProgress.status.level
+        : 1;
+    }
+
+    return 0;
+  }
+
+  function complete(mission) {
+    if (mission.done) return;
+
+    mission.done = true;
+    save();
+
+    if (window.DZProgress) {
+      DZProgress.addXP(mission.reward);
+    }
+
+    if (window.DZProfile) {
+      DZProfile.completeMission();
+    }
+
+    if (window.DZEvents) {
+      DZEvents.trigger(
+        "MISSION COMPLETED",
+        mission.title
+      );
+    }
+
+    render();
+  }
+
+  function update() {
+    if (!window.DZ || !DZ.status.started) return;
+    if (DZ.status.paused) return;
+
+    missions.forEach(mission => {
+      if (mission.done) return;
+
+      if (getProgress(mission) >= mission.target) {
+        complete(mission);
+      }
+    });
+  }
+
+  function render() {
+    panel.innerHTML = `
+      <h3 style="color:#c6df91;margin-top:0">
+        SURVIVAL MISSIONS
+      </h3>
+      <div id="dzMissionList"></div>
+      <button id="dzMissionClose"
+        style="width:100%;padding:11px;margin-top:14px;
+        background:#29452a;color:white;border:0;
+        border-radius:6px">
+        CLOSE
+      </button>
+    `;
+
+    const list = panel.querySelector("#dzMissionList");
+
+    missions.forEach(mission => {
+      const progress = Math.min(
+        getProgress(mission),
+        mission.target
+      );
+
+      const card = document.createElement("div");
+
+      Object.assign(card.style, {
+        padding: "11px",
+        marginTop: "9px",
+        background: "#142017",
+        border: "1px solid #354a36",
+        borderRadius: "7px"
+      });
+
+      const title = document.createElement("b");
+      title.textContent =
+        (mission.done ? "✓ " : "• ") + mission.title;
+
+      const desc = document.createElement("p");
+      desc.style.fontSize = "12px";
+      desc.textContent = mission.description;
+
+      const status = document.createElement("div");
+      status.style.fontSize = "12px";
+      status.style.color = "#c6df91";
+
+      status.textContent = mission.done
+        ? "COMPLETED — +" + mission.reward + " XP"
+        : "PROGRESS: " + progress + "/" + mission.target;
+
+      card.append(title, desc, status);
+      list.appendChild(card);
+    });
+
+    panel.querySelector("#dzMissionClose")
+      .addEventListener("click", close);
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", open);
+
+  window.addEventListener("keydown", event => {
+    if (
+      event.key.toLowerCase() === "m" &&
+      !event.repeat
+    ) {
+      if (panel.style.display === "none") open();
+      else close();
+    }
+  });
+
+  setInterval(update, 1000);
+
+  window.DZMissionSystem = {
+    open,
+    close,
+    update,
+    get missions() {
+      return missions.map(m => ({
+        ...m
+      }));
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 20
+   SURVIVOR RANK SYSTEM
+*/
+
+(() => {
+
+  const KEY = "DZ_SURVIVOR_RANK_V1";
+
+  const ranks = [
+    { name: "NEW SURVIVOR", points: 0 },
+    { name: "SCOUT", points: 100 },
+    { name: "EXPLORER", points: 250 },
+    { name: "VETERAN", points: 500 },
+    { name: "ELITE SURVIVOR", points: 900 },
+    { name: "LEGEND", points: 1500 }
+  ];
+
+  let reputation = 0;
+
+  try {
+    reputation = Number(
+      localStorage.getItem(KEY) || 0
+    );
+
+    if (!Number.isFinite(reputation) || reputation < 0) {
+      reputation = 0;
+    }
+  } catch (error) {}
+
+  const button = document.createElement("button");
+  button.textContent = "SURVIVOR RANK";
+
+  Object.assign(button.style, {
+    position: "fixed",
+    left: "12px",
+    top: "280px",
+    padding: "10px 12px",
+    background: "#273d25",
+    color: "#fff",
+    border: "1px solid #a4bd77",
+    borderRadius: "7px",
+    zIndex: "45",
+    fontWeight: "bold"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%,-50%)",
+    width: "min(330px,90vw)",
+    padding: "18px",
+    background: "#09120b",
+    color: "#e5efcf",
+    border: "1px solid #91a96b",
+    borderRadius: "10px",
+    zIndex: "115",
+    display: "none",
+    fontFamily: "Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function currentRank() {
+    let current = ranks[0];
+
+    ranks.forEach(rank => {
+      if (reputation >= rank.points) {
+        current = rank;
+      }
+    });
+
+    return current;
+  }
+
+  function nextRank() {
+    return ranks.find(
+      rank => rank.points > reputation
+    ) || null;
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, reputation);
+    } catch (error) {}
+  }
+
+  function render() {
+    const current = currentRank();
+    const next = nextRank();
+
+    const progress = next
+      ? Math.min(
+          100,
+          ((reputation - current.points) /
+          (next.points - current.points)) * 100
+        )
+      : 100;
+
+    panel.innerHTML = `
+      <h3 style="color:#c6df91;margin-top:0">
+        SURVIVOR RANK
+      </h3>
+
+      <div style="font-size:20px;font-weight:bold;
+        margin:18px 0;color:#e4d59b">
+        ${current.name}
+      </div>
+
+      <div style="font-size:13px">
+        REPUTATION: ${reputation}
+      </div>
+
+      <div style="height:10px;background:#263326;
+        border-radius:10px;margin-top:12px;overflow:hidden">
+        <div style="height:100%;width:${progress}%;
+          background:#a5c47b"></div>
+      </div>
+
+      <p style="font-size:12px;color:#aab99b">
+        ${next
+          ? "NEXT RANK: " + next.name +
+            " (" + next.points + " points)"
+          : "MAXIMUM RANK ACHIEVED"}
+      </p>
+
+      <button id="dzRankClose"
+        style="width:100%;padding:11px;
+        background:#29452a;color:white;
+        border:0;border-radius:6px">
+        CLOSE
+      </button>
+    `;
+
+    panel.querySelector("#dzRankClose")
+      .addEventListener("click", close);
+  }
+
+  function addReputation(amount) {
+    amount = Number(amount);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return;
+    }
+
+    const oldRank = currentRank().name;
+
+    reputation += Math.floor(amount);
+    save();
+    render();
+
+    if (currentRank().name !== oldRank &&
+        window.DZEvents) {
+      DZEvents.trigger(
+        "RANK PROMOTION",
+        "New rank: " + currentRank().name
+      );
+    }
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", open);
+
+  window.addEventListener("keydown", event => {
+    if (
+      event.key.toLowerCase() === "k" &&
+      !event.repeat
+    ) {
+      if (panel.style.display === "none") open();
+      else close();
+    }
+  });
+
+  window.DZRank = {
+    open,
+    close,
+    addReputation,
+    get reputation() {
+      return reputation;
+    },
+    get current() {
+      return currentRank().name;
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 21
+   WORLD LANDMARK SYSTEM
+*/
+
+(() => {
+
+  const KEY = "DZ_LANDMARKS_V1";
+
+  const landmarks = [
+    {
+      x: 350, y: 350,
+      name: "ABANDONED HOSPITAL",
+      info: "An old medical facility."
+    },
+    {
+      x: 1850, y: 650,
+      name: "CITY LIBRARY",
+      info: "A former public knowledge center."
+    },
+    {
+      x: 700, y: 1250,
+      name: "RAILWAY STATION",
+      info: "An abandoned transport station."
+    },
+    {
+      x: 2100, y: 1450,
+      name: "EASTERN WAREHOUSE",
+      info: "A large abandoned storage building."
+    },
+    {
+      x: 1200, y: 250,
+      name: "OLD WATCHTOWER",
+      info: "A landmark overlooking the district."
+    }
+  ];
+
+  let discovered = [];
+
+  try {
+    discovered = JSON.parse(
+      localStorage.getItem(KEY) || "[]"
+    );
+
+    if (!Array.isArray(discovered)) discovered = [];
+  } catch (error) {
+    discovered = [];
+  }
+
+  discovered = discovered.filter(
+    index => Number.isInteger(index) &&
+    index >= 0 && index < landmarks.length
+  );
+
+  const button = document.createElement("button");
+  button.textContent = "LANDMARKS";
+
+  Object.assign(button.style, {
+    position: "fixed",
+    left: "12px",
+    top: "330px",
+    padding: "10px 12px",
+    background: "#273d25",
+    color: "#fff",
+    border: "1px solid #a4bd77",
+    borderRadius: "7px",
+    zIndex: "45",
+    fontWeight: "bold"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%,-50%)",
+    width: "min(340px,90vw)",
+    maxHeight: "70vh",
+    overflowY: "auto",
+    padding: "16px",
+    background: "#09120b",
+    color: "#e5efcf",
+    border: "1px solid #91a96b",
+    borderRadius: "10px",
+    zIndex: "115",
+    display: "none",
+    fontFamily: "Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function save() {
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(discovered)
+      );
+    } catch (error) {}
+  }
+
+  function render() {
+    panel.innerHTML = `
+      <h3 style="color:#c6df91;margin-top:0">
+        WORLD LANDMARKS
+      </h3>
+
+      <p style="font-size:12px;color:#aab99b">
+        DISCOVERED: ${discovered.length}/${landmarks.length}
+      </p>
+
+      <div id="dzLandmarkList"></div>
+
+      <button id="dzLandmarkClose"
+        style="width:100%;padding:11px;margin-top:14px;
+        background:#29452a;color:white;border:0;
+        border-radius:6px">
+        CLOSE
+      </button>
+    `;
+
+    const list = panel.querySelector("#dzLandmarkList");
+
+    landmarks.forEach((place, index) => {
+      const found = discovered.includes(index);
+
+      const item = document.createElement("div");
+
+      Object.assign(item.style, {
+        padding: "10px",
+        marginTop: "8px",
+        background: "#142017",
+        border: "1px solid #354a36",
+        borderRadius: "7px"
+      });
+
+      const title = document.createElement("b");
+      title.textContent = found
+        ? "✓ " + place.name
+        : "??? UNKNOWN LANDMARK";
+
+      const info = document.createElement("p");
+      info.style.fontSize = "12px";
+      info.style.color = "#b8c5aa";
+      info.textContent = found
+        ? place.info
+        : "Explore the world to reveal this landmark.";
+
+      item.append(title, info);
+      list.appendChild(item);
+    });
+
+    panel.querySelector("#dzLandmarkClose")
+      .addEventListener("click", close);
+  }
+
+  function discover(index) {
+    if (discovered.includes(index)) return;
+
+    discovered.push(index);
+    save();
+
+    if (window.DZEvents) {
+      DZEvents.trigger(
+        "LANDMARK DISCOVERED",
+        landmarks[index].name
+      );
+    }
+
+    if (window.DZProgress) {
+      DZProgress.addXP(15);
+    }
+
+    render();
+  }
+
+  function update() {
+    if (!window.DZ || !DZ.status.started) return;
+    if (DZ.status.paused) return;
+
+    const player = DZ.player;
+
+    landmarks.forEach((place, index) => {
+      const d = Math.hypot(
+        player.x - place.x,
+        player.y - place.y
+      );
+
+      if (d < 100) discover(index);
+    });
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", open);
+
+  window.addEventListener("keydown", event => {
+    if (
+      event.key.toLowerCase() === "l" &&
+      !event.repeat
+    ) {
+      if (panel.style.display === "none") open();
+      else close();
+    }
+  });
+
+  setInterval(update, 1000);
+
+  window.DZLandmarks = {
+    open,
+    close,
+    update,
+    get discovered() {
+      return discovered.slice();
+    },
+    get total() {
+      return landmarks.length;
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 22
+   DAILY CHALLENGE SYSTEM
+*/
+
+(() => {
+
+  const KEY = "DZ_DAILY_CHALLENGE_V1";
+
+  const today = new Date().toLocaleDateString("en-CA");
+
+  const challengeSets = [
+    [
+      {
+        name: "EXPLORE THE WORLD",
+        target: 2,
+        type: "discovery",
+        xp: 25,
+        reputation: 20
+      },
+      {
+        name: "FIND LANDMARKS",
+        target: 1,
+        type: "landmark",
+        xp: 30,
+        reputation: 25
+      },
+      {
+        name: "REACH LEVEL 2",
+        target: 2,
+        type: "level",
+        xp: 20,
+        reputation: 30
+      }
+    ],
+    [
+      {
+        name: "DISCOVER THREE PLACES",
+        target: 3,
+        type: "discovery",
+        xp: 40,
+        reputation: 35
+      },
+      {
+        name: "EXPLORE TWO LANDMARKS",
+        target: 2,
+        type: "landmark",
+        xp: 35,
+        reputation: 30
+      },
+      {
+        name: "REACH LEVEL 3",
+        target: 3,
+        type: "level",
+        xp: 50,
+        reputation: 40
+      }
+    ],
+    [
+      {
+        name: "WORLD EXPLORER",
+        target: 4,
+        type: "discovery",
+        xp: 50,
+        reputation: 45
+      },
+      {
+        name: "LANDMARK HUNTER",
+        target: 3,
+        type: "landmark",
+        xp: 45,
+        reputation: 40
+      },
+      {
+        name: "SURVIVOR LEVEL 4",
+        target: 4,
+        type: "level",
+        xp: 60,
+        reputation: 50
+      }
+    ]
+  ];
+
+  let state;
+
+  try {
+    state = JSON.parse(localStorage.getItem(KEY) || "null");
+  } catch (error) {
+    state = null;
+  }
+
+  if (!state || state.date !== today) {
+    const dayNumber = Math.floor(
+      new Date(today).getTime() / 86400000
+    );
+
+    state = {
+      date: today,
+      set: ((dayNumber % challengeSets.length) +
+        challengeSets.length) % challengeSets.length,
+      completed: []
+    };
+  }
+
+  if (!Array.isArray(state.completed)) {
+    state.completed = [];
+  }
+
+  const challenges = challengeSets[state.set];
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch (error) {}
+  }
+
+  const button = document.createElement("button");
+  button.textContent = "DAILY TASKS";
+
+  Object.assign(button.style, {
+    position: "fixed",
+    left: "12px",
+    top: "380px",
+    padding: "10px 12px",
+    background: "#273d25",
+    color: "#fff",
+    border: "1px solid #a4bd77",
+    borderRadius: "7px",
+    zIndex: "45",
+    fontWeight: "bold"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%,-50%)",
+    width: "min(340px,90vw)",
+    maxHeight: "70vh",
+    overflowY: "auto",
+    padding: "16px",
+    background: "#09120b",
+    color: "#e5efcf",
+    border: "1px solid #91a96b",
+    borderRadius: "10px",
+    zIndex: "120",
+    display: "none",
+    fontFamily: "Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function getProgress(challenge) {
+    if (challenge.type === "discovery") {
+      return window.DZJournal
+        ? DZJournal.discovered.length : 0;
+    }
+
+    if (challenge.type === "landmark") {
+      return window.DZLandmarks
+        ? DZLandmarks.discovered.length : 0;
+    }
+
+    if (challenge.type === "level") {
+      return window.DZProgress
+        ? DZProgress.status.level : 1;
+    }
+
+    return 0;
+  }
+
+  function complete(index) {
+    if (state.completed.includes(index)) return;
+
+    state.completed.push(index);
+    save();
+
+    const task = challenges[index];
+
+    if (window.DZProgress) {
+      DZProgress.addXP(task.xp);
+    }
+
+    if (window.DZRank) {
+      DZRank.addReputation(task.reputation);
+    }
+
+    if (window.DZEvents) {
+      DZEvents.trigger(
+        "DAILY CHALLENGE COMPLETED",
+        task.name
+      );
+    }
+
+    render();
+  }
+
+  function update() {
+    if (!window.DZ || !DZ.status.started) return;
+    if (DZ.status.paused) return;
+
+    challenges.forEach((task, index) => {
+      if (state.completed.includes(index)) return;
+
+      if (getProgress(task) >= task.target) {
+        complete(index);
+      }
+    });
+  }
+
+  function render() {
+    panel.innerHTML = `
+      <h3 style="color:#c6df91;margin-top:0">
+        DAILY CHALLENGES
+      </h3>
+
+      <p style="font-size:12px;color:#aab99b">
+        DATE: ${today}
+      </p>
+
+      <div id="dzDailyList"></div>
+
+      <button id="dzDailyClose"
+        style="width:100%;padding:11px;margin-top:14px;
+        background:#29452a;color:white;border:0;
+        border-radius:6px">
+        CLOSE
+      </button>
+    `;
+
+    const list = panel.querySelector("#dzDailyList");
+
+    challenges.forEach((task, index) => {
+      const done = state.completed.includes(index);
+
+      const progress = Math.min(
+        getProgress(task),
+        task.target
+      );
+
+      const card = document.createElement("div");
+
+      Object.assign(card.style, {
+        padding: "10px",
+        marginTop: "9px",
+        background: "#142017",
+        border: "1px solid #354a36",
+        borderRadius: "7px"
+      });
+
+      const title = document.createElement("b");
+      title.textContent =
+        (done ? "✓ " : "• ") + task.name;
+
+      const info = document.createElement("p");
+      info.style.fontSize = "12px";
+      info.textContent = done
+        ? "COMPLETED"
+        : "PROGRESS: " + progress + "/" + task.target;
+
+      const reward = document.createElement("div");
+      reward.style.fontSize = "11px";
+      reward.style.color = "#c6df91";
+      reward.textContent =
+        "REWARD: " + task.xp + " XP + " +
+        task.reputation + " REPUTATION";
+
+      card.append(title, info, reward);
+      list.appendChild(card);
+    });
+
+    panel.querySelector("#dzDailyClose")
+      .addEventListener("click", close);
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", open);
+
+  window.addEventListener("keydown", event => {
+    if (event.key.toLowerCase() === "d" &&
+        !event.repeat) {
+      if (panel.style.display === "none") open();
+      else close();
+    }
+  });
+
+  save();
+  setInterval(update, 1000);
+
+  window.DZDailyChallenges = {
+    open,
+    close,
+    update,
+    get completed() {
+      return state.completed.slice();
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 23
+   WORLD NAVIGATION SYSTEM
+*/
+
+(() => {
+
+  const destinations = [
+    { x: 1200, y: 900, name: "CENTRAL SHELTER" },
+    { x: 500, y: 1450, name: "FIELD CAMP" },
+    { x: 1950, y: 350, name: "NORTH OUTPOST" },
+    { x: 900, y: 650, name: "OLD STORAGE" },
+    { x: 1700, y: 1200, name: "EASTERN DISTRICT" }
+  ];
+
+  let selected = null;
+
+  const button = document.createElement("button");
+  button.textContent = "NAVIGATION";
+
+  Object.assign(button.style, {
+    position: "fixed",
+    left: "12px",
+    top: "430px",
+    padding: "10px 12px",
+    background: "#273d25",
+    color: "#fff",
+    border: "1px solid #a4bd77",
+    borderRadius: "7px",
+    zIndex: "45",
+    fontWeight: "bold"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%,-50%)",
+    width: "min(330px,90vw)",
+    maxHeight: "70vh",
+    overflowY: "auto",
+    padding: "15px",
+    background: "#09120b",
+    color: "#e5efcf",
+    border: "1px solid #91a96b",
+    borderRadius: "10px",
+    zIndex: "125",
+    display: "none",
+    fontFamily: "Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  const indicator = document.createElement("div");
+
+  Object.assign(indicator.style, {
+    position: "fixed",
+    left: "50%",
+    top: "12px",
+    transform: "translateX(-50%)",
+    padding: "9px 13px",
+    background: "rgba(9,18,11,.92)",
+    color: "#d7edaa",
+    border: "1px solid #91a96b",
+    borderRadius: "7px",
+    zIndex: "60",
+    display: "none",
+    fontSize: "12px",
+    fontFamily: "Arial",
+    pointerEvents: "none"
+  });
+
+  document.body.appendChild(indicator);
+
+  function distance(a, b) {
+    return Math.round(Math.hypot(
+      a.x - b.x,
+      a.y - b.y
+    ));
+  }
+
+  function render() {
+    panel.innerHTML = `
+      <h3 style="color:#c6df91;margin-top:0">
+        WORLD NAVIGATION
+      </h3>
+
+      <p style="font-size:12px;color:#aab99b">
+        SELECT YOUR DESTINATION
+      </p>
+
+      <div id="dzDestinationList"></div>
+
+      <button id="dzClearDestination"
+        style="width:100%;padding:10px;margin-top:10px;
+        background:#51302a;color:white;border:0;
+        border-radius:6px">
+        CLEAR DESTINATION
+      </button>
+
+      <button id="dzNavigationClose"
+        style="width:100%;padding:10px;margin-top:8px;
+        background:#29452a;color:white;border:0;
+        border-radius:6px">
+        CLOSE
+      </button>
+    `;
+
+    const list = panel.querySelector("#dzDestinationList");
+
+    destinations.forEach((place, index) => {
+      const item = document.createElement("button");
+
+      item.textContent =
+        (selected === index ? "✓ " : "") + place.name;
+
+      Object.assign(item.style, {
+        display: "block",
+        width: "100%",
+        padding: "11px",
+        marginTop: "7px",
+        background: selected === index
+          ? "#405b35" : "#17251a",
+        color: "#e5efcf",
+        border: "1px solid #536b45",
+        borderRadius: "6px",
+        textAlign: "left"
+      });
+
+      item.addEventListener("click", () => {
+        selected = index;
+        render();
+        update();
+      });
+
+      list.appendChild(item);
+    });
+
+    panel.querySelector("#dzClearDestination")
+      .addEventListener("click", () => {
+        selected = null;
+        indicator.style.display = "none";
+        render();
+      });
+
+    panel.querySelector("#dzNavigationClose")
+      .addEventListener("click", close);
+  }
+
+  function update() {
+    if (!window.DZ || !DZ.status.started ||
+        selected === null) {
+      indicator.style.display = "none";
+      return;
+    }
+
+    if (DZ.status.paused) return;
+
+    const player = DZ.player;
+    const target = destinations[selected];
+    const d = distance(player, target);
+
+    if (d < 35) {
+      indicator.textContent =
+        "DESTINATION REACHED: " + target.name;
+    } else {
+      const dx = target.x - player.x;
+      const dy = target.y - player.y;
+
+      let direction = "";
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        direction = dx > 0 ? "EAST →" : "← WEST";
+      } else {
+        direction = dy > 0 ? "SOUTH ↓" : "↑ NORTH";
+      }
+
+      indicator.textContent =
+        direction + "  |  " + target.name +
+        "  |  " + d + " m";
+    }
+
+    indicator.style.display = "block";
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", open);
+
+  window.addEventListener("keydown", event => {
+    if (event.key.toLowerCase() === "n" &&
+        !event.repeat) {
+      if (panel.style.display === "none") open();
+      else close();
+    }
+  });
+
+  setInterval(update, 300);
+
+  window.DZNavigation = {
+    open,
+    close,
+    update,
+    get selected() {
+      return selected === null
+        ? null : destinations[selected];
+    },
+    clear() {
+      selected = null;
+      indicator.style.display = "none";
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 24
+   SURVIVOR RADIO SYSTEM
+*/
+
+(() => {
+
+  const messages = [
+    {
+      sender: "UNKNOWN SURVIVOR",
+      text: "Is anyone receiving this transmission?"
+    },
+    {
+      sender: "CENTRAL SHELTER",
+      text: "Shelter communication is still active."
+    },
+    {
+      sender: "FIELD CAMP",
+      text: "We are monitoring the surrounding area."
+    },
+    {
+      sender: "RADIO OPERATOR",
+      text: "Several unexplored locations remain on the map."
+    },
+    {
+      sender: "EMERGENCY BROADCAST",
+      text: "Survivors should check their supplies regularly."
+    },
+    {
+      sender: "UNKNOWN SIGNAL",
+      text: "A weak signal has been detected in the eastern district."
+    }
+  ];
+
+  let history = [];
+  let lastMessage = -1;
+
+  const button = document.createElement("button");
+  button.textContent = "RADIO";
+
+  Object.assign(button.style, {
+    position: "fixed",
+    left: "12px",
+    top: "480px",
+    padding: "10px 16px",
+    background: "#273d25",
+    color: "#fff",
+    border: "1px solid #a4bd77",
+    borderRadius: "7px",
+    zIndex: "45",
+    fontWeight: "bold"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%,-50%)",
+    width: "min(340px,90vw)",
+    maxHeight: "70vh",
+    overflowY: "auto",
+    padding: "16px",
+    background: "#09120b",
+    color: "#e5efcf",
+    border: "1px solid #91a96b",
+    borderRadius: "10px",
+    zIndex: "130",
+    display: "none",
+    fontFamily: "Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function render() {
+    panel.innerHTML = `
+      <h3 style="color:#c6df91;margin-top:0">
+        SURVIVOR RADIO
+      </h3>
+
+      <div id="dzRadioHistory"></div>
+
+      <button id="dzRadioReceive"
+        style="width:100%;padding:11px;margin-top:12px;
+        background:#405b35;color:white;border:0;
+        border-radius:6px">
+        CHECK TRANSMISSION
+      </button>
+
+      <button id="dzRadioClose"
+        style="width:100%;padding:11px;margin-top:8px;
+        background:#29452a;color:white;border:0;
+        border-radius:6px">
+        CLOSE RADIO
+      </button>
+    `;
+
+    const list = panel.querySelector("#dzRadioHistory");
+
+    if (!history.length) {
+      list.textContent = "No transmissions received yet.";
+    }
+
+    history.slice().reverse().forEach(message => {
+      const item = document.createElement("div");
+
+      Object.assign(item.style, {
+        padding: "10px",
+        marginTop: "8px",
+        background: "#142017",
+        border: "1px solid #354a36",
+        borderRadius: "6px"
+      });
+
+      const sender = document.createElement("b");
+      sender.textContent = message.sender;
+
+      const content = document.createElement("p");
+      content.style.fontSize = "12px";
+      content.style.lineHeight = "1.5";
+      content.textContent = message.text;
+
+      item.append(sender, content);
+      list.appendChild(item);
+    });
+
+    panel.querySelector("#dzRadioReceive")
+      .addEventListener("click", receive);
+
+    panel.querySelector("#dzRadioClose")
+      .addEventListener("click", close);
+  }
+
+  function receive() {
+    if (!window.DZ || !DZ.status.started) {
+      notify("Start the game to receive transmissions.");
+      return;
+    }
+
+    let index = Math.floor(Math.random() * messages.length);
+
+    if (messages.length > 1 && index === lastMessage) {
+      index = (index + 1) % messages.length;
+    }
+
+    lastMessage = index;
+
+    const message = {
+      ...messages[index],
+      time: new Date().toLocaleTimeString()
+    };
+
+    history.push(message);
+
+    if (history.length > 20) {
+      history.shift();
+    }
+
+    render();
+  }
+
+  function notify(message) {
+    let box = document.getElementById("dzRadioNotice");
+
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "dzRadioNotice";
+
+      Object.assign(box.style, {
+        position: "fixed",
+        top: "70px",
+        left: "50%",
+        transform: "translateX(-50%)",
+        padding: "10px 14px",
+        background: "#17251a",
+        color: "#e5efcf",
+        border: "1px solid #91a96b",
+        borderRadius: "7px",
+        zIndex: "150",
+        fontSize: "12px"
+      });
+
+      document.body.appendChild(box);
+    }
+
+    box.textContent = message;
+    box.style.display = "block";
+
+    clearTimeout(box.timer);
+
+    box.timer = setTimeout(() => {
+      box.style.display = "none";
+    }, 2200);
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", open);
+
+  window.addEventListener("keydown", event => {
+    if (event.key.toLowerCase() === "r" &&
+        !event.repeat) {
+      if (panel.style.display === "none") open();
+      else close();
+    }
+  });
+
+  window.DZRadio = {
+    open,
+    close,
+    receive,
+    get history() {
+      return history.map(message => ({...message}));
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 25
+   GAME STATISTICS DASHBOARD
+*/
+
+(() => {
+
+  const button = document.createElement("button");
+  button.textContent = "STATISTICS";
+
+  Object.assign(button.style, {
+    position: "fixed",
+    left: "12px",
+    top: "530px",
+    padding: "10px 12px",
+    background: "#273d25",
+    color: "#fff",
+    border: "1px solid #a4bd77",
+    borderRadius: "7px",
+    zIndex: "45",
+    fontWeight: "bold"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%,-50%)",
+    width: "min(350px,90vw)",
+    maxHeight: "75vh",
+    overflowY: "auto",
+    padding: "16px",
+    background: "#09120b",
+    color: "#e5efcf",
+    border: "1px solid #91a96b",
+    borderRadius: "10px",
+    zIndex: "135",
+    display: "none",
+    fontFamily: "Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function value(name, fallback = 0) {
+    try {
+      return name();
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function getStats() {
+    const status = window.DZ ? DZ.status : null;
+    const player = window.DZ ? DZ.player : null;
+
+    const progress = value(
+      () => DZProgress.status,
+      { level: 1, xp: 0, collected: 0, missionsCompleted: 0 }
+    );
+
+    const profile = value(
+      () => DZProfile.status,
+      {}
+    );
+
+    return [
+      ["GAME STATUS", status
+        ? (status.started ? "STARTED" : "NOT STARTED")
+        : "UNAVAILABLE"],
+
+      ["PLAYER HEALTH", player ? player.health + "%" : "—"],
+
+      ["SURVIVAL LEVEL", progress.level],
+
+      ["EXPERIENCE POINTS", progress.xp],
+
+      ["LOCATIONS DISCOVERED", value(
+        () => DZJournal.discovered.length
+      )],
+
+      ["LANDMARKS DISCOVERED", value(
+        () => DZLandmarks.discovered.length
+      )],
+
+      ["MISSIONS COMPLETED", value(
+        () => DZMissionSystem.missions.filter(m => m.done).length
+      )],
+
+      ["DAILY TASKS COMPLETED", value(
+        () => DZDailyChallenges.completed.length
+      )],
+
+      ["SURVIVOR REPUTATION", value(
+        () => DZRank.reputation
+      )],
+
+      ["SURVIVOR RANK", value(
+        () => DZRank.current, "NEW SURVIVOR"
+      )],
+
+      ["GAMES PLAYED", profile.gamesPlayed || 0],
+
+      ["TOTAL PLAY TIME", Math.floor(
+        (profile.totalPlayTime || 0) / 60
+      ) + " minutes"]
+    ];
+  }
+
+  function render() {
+    panel.innerHTML = `
+      <h3 style="color:#c6df91;margin-top:0">
+        SURVIVOR STATISTICS
+      </h3>
+
+      <div id="dzStatsList"></div>
+
+      <button id="dzStatsRefresh"
+        style="width:100%;padding:10px;margin-top:12px;
+        background:#405b35;color:white;border:0;
+        border-radius:6px">
+        REFRESH STATISTICS
+      </button>
+
+      <button id="dzStatsClose"
+        style="width:100%;padding:10px;margin-top:8px;
+        background:#29452a;color:white;border:0;
+        border-radius:6px">
+        CLOSE
+      </button>
+    `;
+
+    const list = panel.querySelector("#dzStatsList");
+
+    getStats().forEach(stat => {
+      const item = document.createElement("div");
+
+      Object.assign(item.style, {
+        display: "flex",
+        justifyContent: "space-between",
+        gap: "8px",
+        padding: "10px",
+        marginTop: "6px",
+        background: "#142017",
+        border: "1px solid #354a36",
+        borderRadius: "6px",
+        fontSize: "12px"
+      });
+
+      const label = document.createElement("span");
+      label.textContent = stat[0];
+
+      const result = document.createElement("b");
+      result.textContent = String(stat[1]);
+      result.style.color = "#c6df91";
+
+      item.append(label, result);
+      list.appendChild(item);
+    });
+
+    panel.querySelector("#dzStatsRefresh")
+      .addEventListener("click", render);
+
+    panel.querySelector("#dzStatsClose")
+      .addEventListener("click", close);
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", open);
+
+  window.addEventListener("keydown", event => {
+    if (event.key.toLowerCase() === "t" &&
+        !event.repeat) {
+      if (panel.style.display === "none") open();
+      else close();
+    }
+  });
+
+  window.DZStatistics = {
+    open,
+    close,
+    refresh: render,
+    get data() {
+      return getStats();
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 26
+   DYNAMIC ENVIRONMENT SYSTEM
+*/
+
+(() => {
+
+  const canvas = document.createElement("canvas");
+  canvas.id = "dzEnvironmentOverlay";
+
+  Object.assign(canvas.style, {
+    position: "fixed",
+    inset: "0",
+    width: "100%",
+    height: "100%",
+    pointerEvents: "none",
+    zIndex: "6"
+  });
+
+  document.body.appendChild(canvas);
+
+  const ctx = canvas.getContext("2d");
+
+  const label = document.createElement("div");
+
+  Object.assign(label.style, {
+    position: "fixed",
+    left: "50%",
+    top: "48px",
+    transform: "translateX(-50%)",
+    padding: "7px 12px",
+    background: "rgba(5,12,7,.8)",
+    color: "#d9e9bd",
+    border: "1px solid #627b4c",
+    borderRadius: "6px",
+    font: "12px Arial",
+    zIndex: "12",
+    pointerEvents: "none"
+  });
+
+  document.body.appendChild(label);
+
+  let width = 0;
+  let height = 0;
+  let phase = 0;
+  let lastTime = 0;
+
+  const cycleLength = 240;
+
+  function resize() {
+    const dpr = Math.min(
+      window.devicePixelRatio || 1,
+      2
+    );
+
+    width = window.innerWidth;
+    height = window.innerHeight;
+
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function getEnvironment() {
+    const hour = (phase / cycleLength) * 24;
+
+    if (hour >= 6 && hour < 17) {
+      return {
+        name: "DAYLIGHT",
+        darkness: 0
+      };
+    }
+
+    if (hour >= 17 && hour < 20) {
+      return {
+        name: "EVENING",
+        darkness: 0.22
+      };
+    }
+
+    return {
+      name: "NIGHT",
+      darkness: 0.52
+    };
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+
+    const environment = getEnvironment();
+
+    if (environment.darkness > 0) {
+      ctx.fillStyle =
+        "rgba(4,10,24," + environment.darkness + ")";
+
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    if (environment.name === "EVENING") {
+      const gradient = ctx.createLinearGradient(
+        0, 0, 0, height
+      );
+
+      gradient.addColorStop(0, "rgba(180,100,35,.08)");
+      gradient.addColorStop(1, "rgba(30,15,10,.12)");
+
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    label.textContent =
+      "WORLD TIME: " + environment.name;
+
+    label.style.display =
+      window.DZ && DZ.status.started ? "block" : "none";
+  }
+
+  function loop(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+
+    const delta = Math.min(
+      (timestamp - lastTime) / 1000,
+      0.1
+    );
+
+    lastTime = timestamp;
+
+    if (window.DZ &&
+        DZ.status.started &&
+        !DZ.status.paused) {
+
+      phase += delta;
+
+      if (phase >= cycleLength) {
+        phase = 0;
+      }
+    }
+
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+
+  window.addEventListener("resize", resize);
+
+  requestAnimationFrame(loop);
+
+  window.DZEnvironment = {
+    get phase() {
+      return phase;
+    },
+    get current() {
+      return getEnvironment().name;
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 27
+   WORLD EXPLORATION TRACKER
+*/
+
+(() => {
+
+  const KEY = "DZ_EXPLORATION_V1";
+
+  const regions = [
+    {id:"central",name:"Central Shelter",x:1200,y:900},
+    {id:"field",name:"Field Camp",x:500,y:1450},
+    {id:"north",name:"Northern Outpost",x:1950,y:350},
+    {id:"storage",name:"Old Storage",x:900,y:650},
+    {id:"east",name:"Eastern District",x:1700,y:1200},
+    {id:"hospital",name:"Hospital District",x:350,y:350},
+    {id:"library",name:"City Library",x:1850,y:650},
+    {id:"station",name:"Railway Station",x:700,y:1250}
+  ];
+
+  let discovered = [];
+
+  try {
+    discovered = JSON.parse(
+      localStorage.getItem(KEY) || "[]"
+    );
+
+    if (!Array.isArray(discovered)) {
+      discovered = [];
+    }
+  } catch (error) {
+    discovered = [];
+  }
+
+  discovered = discovered.filter(id =>
+    regions.some(region => region.id === id)
+  );
+
+  const button = document.createElement("button");
+  button.textContent = "EXPLORATION";
+
+  Object.assign(button.style, {
+    position:"fixed",
+    left:"12px",
+    top:"580px",
+    zIndex:"30",
+    padding:"9px",
+    background:"#142116",
+    color:"#d6e9b9",
+    border:"1px solid #718b4d",
+    borderRadius:"6px"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position:"fixed",
+    left:"50%",
+    top:"50%",
+    transform:"translate(-50%,-50%)",
+    width:"min(340px,90vw)",
+    maxHeight:"75vh",
+    overflowY:"auto",
+    background:"#101710",
+    color:"#e1ebd6",
+    border:"1px solid #718b4d",
+    borderRadius:"10px",
+    padding:"16px",
+    zIndex:"100",
+    display:"none",
+    fontFamily:"Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function save() {
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(discovered)
+      );
+    } catch (error) {
+      console.warn("Exploration save unavailable");
+    }
+  }
+
+  function progress() {
+    return Math.round(
+      discovered.length / regions.length * 100
+    );
+  }
+
+  function render() {
+    const percent = progress();
+
+    panel.innerHTML = `
+      <h3>WORLD EXPLORATION</h3>
+      <p>Discovered: ${discovered.length}/${regions.length}</p>
+      <div style="
+        height:12px;
+        background:#273127;
+        border-radius:10px;
+        overflow:hidden;
+      ">
+        <div style="
+          height:100%;
+          width:${percent}%;
+          background:#9ab96b;
+        "></div>
+      </div>
+      <h4>${percent}% COMPLETE</h4>
+      <hr>
+      <div id="dzRegionList"></div>
+      <button id="dzExploreClose"
+        style="margin-top:14px;padding:9px">
+        CLOSE
+      </button>
+    `;
+
+    const list = panel.querySelector("#dzRegionList");
+
+    regions.forEach(region => {
+      const found = discovered.includes(region.id);
+
+      const item = document.createElement("p");
+      item.textContent =
+        (found ? "✓ " : "○ ") + region.name;
+
+      item.style.color =
+        found ? "#b9d98c" : "#879184";
+
+      list.appendChild(item);
+    });
+
+    panel.querySelector("#dzExploreClose")
+      .addEventListener("click", close);
+  }
+
+  function discover(region) {
+    if (discovered.includes(region.id)) return;
+
+    discovered.push(region.id);
+    save();
+    render();
+
+    if (window.DZProgress) {
+      DZProgress.addXP(10);
+    }
+
+    if (window.DZEvents) {
+      DZEvents.trigger(
+        "New region discovered: " + region.name
+      );
+    }
+  }
+
+  function update() {
+    if (!window.DZ || !DZ.status.started ||
+        DZ.status.paused) return;
+
+    const player = DZ.player;
+
+    regions.forEach(region => {
+      const distance = Math.hypot(
+        player.x - region.x,
+        player.y - region.y
+      );
+
+      if (distance < 90) {
+        discover(region);
+      }
+    });
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", () => {
+    if (panel.style.display === "block") {
+      close();
+    } else {
+      open();
+    }
+  });
+
+  window.addEventListener("keydown", event => {
+    if (event.key.toLowerCase() === "x") {
+      if (panel.style.display === "block") {
+        close();
+      } else {
+        open();
+      }
+    }
+  });
+
+  setInterval(update, 1000);
+
+  window.DZExploration = {
+    open,
+    close,
+    update,
+    get discovered() {
+      return discovered.length;
+    },
+    get percentage() {
+      return progress();
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 28
+   SURVIVOR FACTION SYSTEM
+*/
+
+(() => {
+
+  const KEY = "DZ_FACTION_V1";
+
+  const factions = [
+    {
+      id:"settlers",
+      name:"THE SETTLERS",
+      description:"A community focused on rebuilding safe settlements."
+    },
+    {
+      id:"scouts",
+      name:"THE SCOUTS",
+      description:"Explorers who document unknown regions."
+    },
+    {
+      id:"keepers",
+      name:"THE KEEPERS",
+      description:"Survivors who protect supplies and records."
+    }
+  ];
+
+  let state = {
+    faction:null,
+    reputation:0
+  };
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) || "null"
+    );
+
+    if (saved && typeof saved === "object") {
+      state.reputation = Math.max(
+        0,
+        Number(saved.reputation) || 0
+      );
+
+      if (factions.some(f => f.id === saved.faction)) {
+        state.faction = saved.faction;
+      }
+    }
+  } catch (error) {
+    console.warn("Faction save unavailable");
+  }
+
+  const button = document.createElement("button");
+  button.textContent = "FACTIONS";
+
+  Object.assign(button.style, {
+    position:"fixed",
+    left:"12px",
+    top:"630px",
+    zIndex:"30",
+    padding:"9px",
+    background:"#172018",
+    color:"#d9e9bd",
+    border:"1px solid #82975e",
+    borderRadius:"6px"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position:"fixed",
+    left:"50%",
+    top:"50%",
+    transform:"translate(-50%,-50%)",
+    width:"min(350px,90vw)",
+    maxHeight:"75vh",
+    overflowY:"auto",
+    padding:"17px",
+    background:"#101710",
+    color:"#e0ead6",
+    border:"1px solid #82975e",
+    borderRadius:"10px",
+    zIndex:"110",
+    display:"none",
+    fontFamily:"Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function save() {
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(state)
+      );
+    } catch (error) {
+      console.warn("Faction save failed");
+    }
+  }
+
+  function getFaction() {
+    return factions.find(
+      f => f.id === state.faction
+    ) || null;
+  }
+
+  function reputationLevel() {
+    if (state.reputation >= 500) return "RESPECTED";
+    if (state.reputation >= 250) return "TRUSTED";
+    if (state.reputation >= 100) return "KNOWN";
+    return "NEWCOMER";
+  }
+
+  function render() {
+    const selected = getFaction();
+
+    panel.innerHTML = `
+      <h3>SURVIVOR FACTIONS</h3>
+      <p>Reputation: <b>${state.reputation}</b></p>
+      <p>Status: <b>${reputationLevel()}</b></p>
+      <hr>
+      <div id="dzFactionOptions"></div>
+      <button id="dzFactionClose"
+        style="padding:9px;margin-top:12px">
+        CLOSE
+      </button>
+    `;
+
+    const options = panel.querySelector(
+      "#dzFactionOptions"
+    );
+
+    factions.forEach(faction => {
+      const card = document.createElement("div");
+
+      Object.assign(card.style, {
+        padding:"11px",
+        margin:"9px 0",
+        background:"#1b261c",
+        border:"1px solid #536b43",
+        borderRadius:"7px"
+      });
+
+      const heading = document.createElement("b");
+      heading.textContent = faction.name;
+
+      const description = document.createElement("p");
+      description.textContent = faction.description;
+
+      const choose = document.createElement("button");
+
+      choose.textContent =
+        state.faction === faction.id
+          ? "SELECTED"
+          : "SELECT FACTION";
+
+      choose.disabled =
+        state.faction === faction.id;
+
+      choose.addEventListener("click", () => {
+        state.faction = faction.id;
+        save();
+        render();
+      });
+
+      card.append(heading, description, choose);
+      options.appendChild(card);
+    });
+
+    const closeButton = panel.querySelector(
+      "#dzFactionClose"
+    );
+
+    closeButton.addEventListener("click", close);
+
+    if (selected) {
+      panel.querySelector("h3").textContent =
+        "YOUR FACTION";
+    }
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  function addReputation(amount) {
+    const value = Number(amount);
+
+    if (!Number.isFinite(value) || value <= 0) {
+      return state.reputation;
+    }
+
+    state.reputation += Math.floor(value);
+    save();
+    render();
+
+    return state.reputation;
+  }
+
+  button.addEventListener("click", () => {
+    if (panel.style.display === "block") {
+      close();
+    } else {
+      open();
+    }
+  });
+
+  window.addEventListener("keydown", event => {
+    if (event.key.toLowerCase() === "f") {
+      if (panel.style.display === "block") {
+        close();
+      } else {
+        open();
+      }
+    }
+  });
+
+  window.DZFactions = {
+    open,
+    close,
+    addReputation,
+    get reputation() {
+      return state.reputation;
+    },
+    get faction() {
+      return getFaction();
+    },
+    get level() {
+      return reputationLevel();
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 29
+   SURVIVOR RESOURCE EXCHANGE
+*/
+
+(() => {
+
+  const KEY = "DZ_EXCHANGE_V1";
+
+  const loot = window.DZLoot;
+
+  const state = {
+    history: []
+  };
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) || "[]"
+    );
+
+    if (Array.isArray(saved)) {
+      state.history = saved.slice(0, 20);
+    }
+  } catch (error) {}
+
+  const resources = [
+    {id:"food",name:"Food",cost:10},
+    {id:"water",name:"Water",cost:10},
+    {id:"medical",name:"Medical Kit",cost:25}
+  ];
+
+  const button = document.createElement("button");
+  button.textContent = "EXCHANGE";
+
+  Object.assign(button.style,{
+    position:"fixed",
+    left:"12px",
+    top:"680px",
+    zIndex:"30",
+    padding:"9px",
+    background:"#172018",
+    color:"#d9e9bd",
+    border:"1px solid #82975e",
+    borderRadius:"6px"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style,{
+    position:"fixed",
+    left:"50%",
+    top:"50%",
+    transform:"translate(-50%,-50%)",
+    width:"min(340px,90vw)",
+    maxHeight:"75vh",
+    overflowY:"auto",
+    padding:"16px",
+    background:"#101710",
+    color:"#e0ead6",
+    border:"1px solid #82975e",
+    borderRadius:"10px",
+    zIndex:"120",
+    display:"none",
+    fontFamily:"Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function save() {
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(state.history)
+      );
+    } catch (error) {}
+  }
+
+  function getBalance() {
+    if (!window.DZLoot) return 0;
+
+    return Math.max(
+      0,
+      Number(DZLoot.items.supplies) || 0
+    );
+  }
+
+  function render() {
+    panel.innerHTML = `
+      <h3>RESOURCE EXCHANGE</h3>
+      <p>Available Supplies:
+        <b>${getBalance()}</b>
+      </p>
+      <p style="color:#a9b99b">
+        Exchange supplies for survival resources.
+      </p>
+      <hr>
+      <div id="dzExchangeItems"></div>
+      <h4>RECENT HISTORY</h4>
+      <div id="dzExchangeHistory"></div>
+      <button id="dzExchangeClose"
+        style="padding:9px;margin-top:12px">
+        CLOSE
+      </button>
+    `;
+
+    const items = panel.querySelector(
+      "#dzExchangeItems"
+    );
+
+    resources.forEach(resource => {
+      const row = document.createElement("div");
+
+      Object.assign(row.style,{
+        padding:"10px",
+        margin:"8px 0",
+        background:"#1b261c",
+        borderRadius:"6px"
+      });
+
+      const title = document.createElement("b");
+      title.textContent =
+        resource.name + " — " + resource.cost + " supplies";
+
+      const buy = document.createElement("button");
+      buy.textContent = "EXCHANGE";
+
+      buy.style.marginLeft = "8px";
+
+      buy.addEventListener("click", () => {
+        exchange(resource);
+      });
+
+      row.append(title, buy);
+      items.appendChild(row);
+    });
+
+    const history = panel.querySelector(
+      "#dzExchangeHistory"
+    );
+
+    if (!state.history.length) {
+      history.textContent = "No exchanges yet.";
+    } else {
+      state.history.forEach(entry => {
+        const line = document.createElement("p");
+        line.textContent = entry;
+        history.appendChild(line);
+      });
+    }
+
+    panel.querySelector("#dzExchangeClose")
+      .addEventListener("click", close);
+  }
+
+  function exchange(resource) {
+    if (!window.DZLoot) {
+      alert("Resource system unavailable.");
+      return;
+    }
+
+    if (!window.DZ ||
+        !DZ.status.started ||
+        DZ.status.paused) {
+      alert("Start the game before exchanging.");
+      return;
+    }
+
+    if (getBalance() < resource.cost) {
+      alert("Not enough supplies.");
+      return;
+    }
+
+    const items = DZLoot.items;
+
+    if (typeof items[resource.id] !== "number") {
+      alert("Resource inventory unavailable.");
+      return;
+    }
+
+    items.supplies -= resource.cost;
+    items[resource.id] += 1;
+
+    if (DZ.player) {
+      DZ.player.supplies = items.supplies;
+    }
+
+    if (typeof DZLoot.updateInventory === "function") {
+      DZLoot.updateInventory();
+    }
+
+    state.history.unshift(
+      "Received 1 " + resource.name
+    );
+
+    state.history = state.history.slice(0,20);
+
+    save();
+    render();
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", () => {
+    if (panel.style.display === "block") {
+      close();
+    } else {
+      open();
+    }
+  });
+
+  window.DZExchange = {
+    open,
+    close,
+    get history() {
+      return [...state.history];
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 30
+   SURVIVOR QUEST BOARD
+*/
+
+(() => {
+
+  const KEY = "DZ_QUEST_BOARD_V1";
+
+  const quests = [
+    {
+      id:"explore1",
+      name:"First Discovery",
+      description:"Discover one world location.",
+      target:1,
+      reward:30,
+      type:"discovery"
+    },
+    {
+      id:"explore3",
+      name:"Area Explorer",
+      description:"Discover three locations.",
+      target:3,
+      reward:60,
+      type:"discovery"
+    },
+    {
+      id:"landmark2",
+      name:"Landmark Researcher",
+      description:"Discover two landmarks.",
+      target:2,
+      reward:50,
+      type:"landmark"
+    },
+    {
+      id:"level2",
+      name:"Experienced Survivor",
+      description:"Reach survivor level two.",
+      target:2,
+      reward:50,
+      type:"level"
+    },
+    {
+      id:"reputation100",
+      name:"Community Recognition",
+      description:"Earn 100 reputation points.",
+      target:100,
+      reward:40,
+      type:"reputation"
+    }
+  ];
+
+  let completed = [];
+
+  try {
+    completed = JSON.parse(
+      localStorage.getItem(KEY) || "[]"
+    );
+
+    if (!Array.isArray(completed)) {
+      completed = [];
+    }
+  } catch (error) {
+    completed = [];
+  }
+
+  completed = completed.filter(id =>
+    quests.some(q => q.id === id)
+  );
+
+  const button = document.createElement("button");
+  button.textContent = "QUEST BOARD";
+
+  Object.assign(button.style,{
+    position:"fixed",
+    left:"12px",
+    top:"730px",
+    zIndex:"30",
+    padding:"9px",
+    background:"#172018",
+    color:"#d9e9bd",
+    border:"1px solid #82975e",
+    borderRadius:"6px"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style,{
+    position:"fixed",
+    left:"50%",
+    top:"50%",
+    transform:"translate(-50%,-50%)",
+    width:"min(360px,90vw)",
+    maxHeight:"78vh",
+    overflowY:"auto",
+    padding:"16px",
+    background:"#101710",
+    color:"#e0ead6",
+    border:"1px solid #82975e",
+    borderRadius:"10px",
+    zIndex:"130",
+    display:"none",
+    fontFamily:"Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function save() {
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(completed)
+      );
+    } catch (error) {}
+  }
+
+  function getProgress(quest) {
+    try {
+      if (quest.type === "discovery") {
+        return window.DZJournal
+          ? DZJournal.discovered.length : 0;
+      }
+
+      if (quest.type === "landmark") {
+        return window.DZLandmarks
+          ? DZLandmarks.discovered.length : 0;
+      }
+
+      if (quest.type === "level") {
+        return window.DZProgress
+          ? DZProgress.status.level : 1;
+      }
+
+      if (quest.type === "reputation") {
+        return window.DZFactions
+          ? DZFactions.reputation : 0;
+      }
+    } catch (error) {}
+
+    return 0;
+  }
+
+  function render() {
+    panel.innerHTML = `
+      <h3>SURVIVOR QUEST BOARD</h3>
+      <p>Completed:
+        ${completed.length}/${quests.length}
+      </p>
+      <hr>
+      <div id="dzQuestList"></div>
+      <button id="dzQuestClose"
+        style="padding:9px;margin-top:12px">
+        CLOSE
+      </button>
+    `;
+
+    const list = panel.querySelector("#dzQuestList");
+
+    quests.forEach(quest => {
+      const done = completed.includes(quest.id);
+      const amount = Math.min(
+        getProgress(quest),
+        quest.target
+      );
+
+      const card = document.createElement("div");
+
+      Object.assign(card.style,{
+        padding:"11px",
+        margin:"9px 0",
+        background:"#1b261c",
+        border:"1px solid #536b43",
+        borderRadius:"7px"
+      });
+
+      const heading = document.createElement("b");
+      heading.textContent =
+        (done ? "✓ " : "") + quest.name;
+
+      const description = document.createElement("p");
+      description.textContent = quest.description;
+
+      const status = document.createElement("p");
+      status.textContent =
+        "Progress: " + amount + "/" + quest.target;
+
+      const reward = document.createElement("small");
+      reward.textContent =
+        "Reward: " + quest.reward + " XP";
+
+      card.append(
+        heading,
+        description,
+        status,
+        reward
+      );
+
+      list.appendChild(card);
+    });
+
+    panel.querySelector("#dzQuestClose")
+      .addEventListener("click", close);
+  }
+
+  function update() {
+    if (!window.DZ ||
+        !DZ.status.started ||
+        DZ.status.paused) return;
+
+    quests.forEach(quest => {
+      if (completed.includes(quest.id)) return;
+
+      if (getProgress(quest) >= quest.target) {
+        complete(quest);
+      }
+    });
+  }
+
+  function complete(quest) {
+    if (completed.includes(quest.id)) return;
+
+    completed.push(quest.id);
+    save();
+
+    if (window.DZProgress) {
+      DZProgress.addXP(quest.reward);
+    }
+
+    if (window.DZEvents) {
+      DZEvents.trigger(
+        "Quest completed: " + quest.name
+      );
+    }
+
+    render();
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", () => {
+    if (panel.style.display === "block") {
+      close();
+    } else {
+      open();
+    }
+  });
+
+  window.addEventListener("keydown", event => {
+    if (event.key.toLowerCase() === "q") {
+      if (panel.style.display === "block") {
+        close();
+      } else {
+        open();
+      }
+    }
+  });
+
+  setInterval(update, 1500);
+
+  window.DZQuestBoard = {
+    open,
+    close,
+    update,
+    get completed() {
+      return [...completed];
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 31
+   SURVIVOR CODEX & KNOWLEDGE ARCHIVE
+*/
+
+(() => {
+
+  const KEY = "DZ_CODEX_V1";
+
+  const entries = [
+    {
+      id:"world",
+      title:"The Dead Zone",
+      category:"WORLD",
+      text:"An abandoned region where survivors explore forgotten locations."
+    },
+    {
+      id:"shelter",
+      title:"Central Shelter",
+      category:"LOCATION",
+      text:"A protected location used as a central survivor meeting point."
+    },
+    {
+      id:"field",
+      title:"Field Camp",
+      category:"LOCATION",
+      text:"A remote camp recorded in the survivor journal."
+    },
+    {
+      id:"north",
+      title:"Northern Outpost",
+      category:"LOCATION",
+      text:"An outpost located in the northern region."
+    },
+    {
+      id:"settlers",
+      title:"The Settlers",
+      category:"FACTION",
+      text:"A community focused on rebuilding safe settlements."
+    },
+    {
+      id:"scouts",
+      title:"The Scouts",
+      category:"FACTION",
+      text:"Explorers who document unknown regions."
+    },
+    {
+      id:"keepers",
+      title:"The Keepers",
+      category:"FACTION",
+      text:"Survivors who protect supplies and records."
+    },
+    {
+      id:"resources",
+      title:"Resource Records",
+      category:"KNOWLEDGE",
+      text:"Supplies, food, water and medical resources are recorded in the inventory."
+    },
+    {
+      id:"weather",
+      title:"Changing Environment",
+      category:"KNOWLEDGE",
+      text:"The world environment changes between daylight, evening and night."
+    },
+    {
+      id:"journal",
+      title:"Survivor Journal",
+      category:"KNOWLEDGE",
+      text:"Discovered locations are recorded for future reference."
+    }
+  ];
+
+  let unlocked = [];
+
+  try {
+    unlocked = JSON.parse(
+      localStorage.getItem(KEY) || "[]"
+    );
+
+    if (!Array.isArray(unlocked)) {
+      unlocked = [];
+    }
+  } catch (error) {
+    unlocked = [];
+  }
+
+  unlocked = unlocked.filter(id =>
+    entries.some(entry => entry.id === id)
+  );
+
+  const button = document.createElement("button");
+  button.textContent = "CODEX";
+
+  Object.assign(button.style,{
+    position:"fixed",
+    left:"12px",
+    top:"780px",
+    zIndex:"30",
+    padding:"9px",
+    background:"#172018",
+    color:"#d9e9bd",
+    border:"1px solid #82975e",
+    borderRadius:"6px"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style,{
+    position:"fixed",
+    left:"50%",
+    top:"50%",
+    transform:"translate(-50%,-50%)",
+    width:"min(370px,92vw)",
+    maxHeight:"80vh",
+    overflowY:"auto",
+    padding:"16px",
+    background:"#101710",
+    color:"#e0ead6",
+    border:"1px solid #82975e",
+    borderRadius:"10px",
+    zIndex:"140",
+    display:"none",
+    fontFamily:"Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function save() {
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(unlocked)
+      );
+    } catch (error) {}
+  }
+
+  function unlock(id) {
+    const entry = entries.find(e => e.id === id);
+
+    if (!entry || unlocked.includes(id)) return;
+
+    unlocked.push(id);
+    save();
+    render();
+  }
+
+  function render(searchText = "") {
+    panel.innerHTML = `
+      <h3>SURVIVOR CODEX</h3>
+      <p>Archive:
+        ${unlocked.length}/${entries.length}
+      </p>
+      <input id="dzCodexSearch"
+        placeholder="Search archive..."
+        style="width:95%;padding:9px;margin-bottom:10px">
+      <div id="dzCodexList"></div>
+      <button id="dzCodexClose"
+        style="padding:9px;margin-top:12px">
+        CLOSE
+      </button>
+    `;
+
+    const input = panel.querySelector("#dzCodexSearch");
+    input.value = searchText;
+
+    const list = panel.querySelector("#dzCodexList");
+
+    entries
+      .filter(entry =>
+        unlocked.includes(entry.id) &&
+        (entry.title.toLowerCase().includes(searchText.toLowerCase()) ||
+         entry.category.toLowerCase().includes(searchText.toLowerCase()))
+      )
+      .forEach(entry => {
+        const card = document.createElement("div");
+
+        Object.assign(card.style,{
+          padding:"11px",
+          margin:"8px 0",
+          background:"#1b261c",
+          borderRadius:"7px"
+        });
+
+        const title = document.createElement("b");
+        title.textContent = entry.title;
+
+        const category = document.createElement("small");
+        category.textContent = "  [" + entry.category + "]";
+
+        const description = document.createElement("p");
+        description.textContent = entry.text;
+
+        card.append(title, category, description);
+        list.appendChild(card);
+      });
+
+    if (!list.children.length) {
+      list.textContent = "No matching unlocked records.";
+    }
+
+    input.addEventListener("input", () => {
+      const value = input.value;
+      render(value);
+      const newInput = panel.querySelector("#dzCodexSearch");
+      newInput.focus();
+      newInput.setSelectionRange(value.length,value.length);
+    });
+
+    panel.querySelector("#dzCodexClose")
+      .addEventListener("click", close);
+  }
+
+  function update() {
+    if (!window.DZ || !DZ.status.started) return;
+
+    if (window.DZJournal) {
+      const found = DZJournal.discovered;
+
+      if (Array.isArray(found)) {
+        if (found.includes("central")) unlock("shelter");
+        if (found.includes("field")) unlock("field");
+        if (found.includes("north")) unlock("north");
+      }
+    }
+
+    if (window.DZFactions && DZFactions.faction) {
+      unlock(DZFactions.faction.id);
+    }
+
+    unlock("world");
+    unlock("resources");
+    unlock("weather");
+    unlock("journal");
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", () => {
+    if (panel.style.display === "block") {
+      close();
+    } else {
+      open();
+    }
+  });
+
+  window.addEventListener("keydown", event => {
+    if (event.key.toLowerCase() === "c") {
+      if (panel.style.display === "block") {
+        close();
+      } else {
+        open();
+      }
+    }
+  });
+
+  setInterval(update, 2000);
+
+  window.DZCodex = {
+    open,
+    close,
+    unlock,
+    get unlocked() {
+      return [...unlocked];
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 32
+   WORLD ECONOMY SYSTEM
+*/
+
+(() => {
+
+  const KEY = "DZ_ECONOMY_V1";
+  const DAY_KEY = "DZ_ECONOMY_DAILY_V1";
+
+  let state = {
+    credits: 100,
+    history: []
+  };
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) || "null"
+    );
+
+    if (saved && typeof saved === "object") {
+      state.credits = Math.max(
+        0,
+        Number(saved.credits) || 0
+      );
+
+      state.history = Array.isArray(saved.history)
+        ? saved.history.slice(0, 30)
+        : [];
+    }
+  } catch (error) {}
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch (error) {}
+  }
+
+  const button = document.createElement("button");
+  button.textContent = "ECONOMY";
+
+  Object.assign(button.style, {
+    position: "fixed",
+    left: "12px",
+    top: "830px",
+    zIndex: "30",
+    padding: "9px",
+    background: "#172018",
+    color: "#d9e9bd",
+    border: "1px solid #82975e",
+    borderRadius: "6px"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%,-50%)",
+    width: "min(340px,90vw)",
+    maxHeight: "75vh",
+    overflowY: "auto",
+    padding: "16px",
+    background: "#101710",
+    color: "#e0ead6",
+    border: "1px solid #82975e",
+    borderRadius: "10px",
+    zIndex: "150",
+    display: "none",
+    fontFamily: "Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function record(message) {
+    state.history.unshift({
+      message,
+      date: new Date().toLocaleString()
+    });
+
+    state.history = state.history.slice(0, 30);
+    save();
+  }
+
+  function addCredits(amount, reason) {
+    const value = Math.floor(Number(amount));
+
+    if (!Number.isFinite(value) || value <= 0) {
+      return false;
+    }
+
+    state.credits += value;
+    record("+" + value + " credits — " + reason);
+    render();
+
+    return true;
+  }
+
+  function spendCredits(amount, reason) {
+    const value = Math.floor(Number(amount));
+
+    if (!Number.isFinite(value) ||
+        value <= 0 ||
+        state.credits < value) {
+      return false;
+    }
+
+    state.credits -= value;
+    record("-" + value + " credits — " + reason);
+    render();
+
+    return true;
+  }
+
+  function dailyReward() {
+    const today = new Date().toISOString().slice(0, 10);
+
+    try {
+      if (localStorage.getItem(DAY_KEY) === today) {
+        return false;
+      }
+
+      localStorage.setItem(DAY_KEY, today);
+    } catch (error) {
+      return false;
+    }
+
+    addCredits(20, "Daily survivor reward");
+    return true;
+  }
+
+  function render() {
+    panel.innerHTML = `
+      <h3>WORLD ECONOMY</h3>
+      <div style="
+        background:#1b261c;
+        padding:15px;
+        border-radius:8px;
+        text-align:center">
+        <small>SURVIVOR CREDITS</small>
+        <h2>${state.credits}</h2>
+      </div>
+      <p>Daily reward: 20 credits</p>
+      <button id="dzDailyReward"
+        style="padding:9px">
+        CLAIM DAILY REWARD
+      </button>
+      <h4>TRANSACTION HISTORY</h4>
+      <div id="dzEconomyHistory"></div>
+      <button id="dzEconomyClose"
+        style="padding:9px;margin-top:12px">
+        CLOSE
+      </button>
+    `;
+
+    const history = panel.querySelector(
+      "#dzEconomyHistory"
+    );
+
+    if (!state.history.length) {
+      history.textContent = "No transactions yet.";
+    } else {
+      state.history.forEach(entry => {
+        const item = document.createElement("p");
+        item.textContent =
+          entry.message + " | " + entry.date;
+
+        history.appendChild(item);
+      });
+    }
+
+    panel.querySelector("#dzDailyReward")
+      .addEventListener("click", () => {
+        if (dailyReward()) {
+          alert("20 credits added!");
+        } else {
+          alert("Daily reward already claimed.");
+        }
+
+        render();
+      });
+
+    panel.querySelector("#dzEconomyClose")
+      .addEventListener("click", close);
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", () => {
+    if (panel.style.display === "block") {
+      close();
+    } else {
+      open();
+    }
+  });
+
+  window.DZEconomy = {
+    open,
+    close,
+    addCredits,
+    spendCredits,
+
+    get balance() {
+      return state.credits;
+    },
+
+    get history() {
+      return [...state.history];
+    }
+  };
+
+  save();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 33
+   SURVIVOR UPGRADE STORE
+*/
+
+(() => {
+
+  const KEY = "DZ_UPGRADES_V1";
+
+  const upgrades = [
+    {
+      id:"health",
+      name:"Health Capacity",
+      description:"Increase maximum health.",
+      price:100,
+      max:3
+    },
+    {
+      id:"speed",
+      name:"Movement Training",
+      description:"Improve movement speed.",
+      price:120,
+      max:3
+    },
+    {
+      id:"recovery",
+      name:"Recovery Training",
+      description:"Improve safe-zone recovery.",
+      price:150,
+      max:3
+    }
+  ];
+
+  let levels = {
+    health:0,
+    speed:0,
+    recovery:0
+  };
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) || "null"
+    );
+
+    if (saved && typeof saved === "object") {
+      upgrades.forEach(item => {
+        levels[item.id] = Math.max(
+          0,
+          Math.min(
+            item.max,
+            Math.floor(Number(saved[item.id]) || 0)
+          )
+        );
+      });
+    }
+  } catch (error) {}
+
+  const button = document.createElement("button");
+  button.textContent = "UPGRADE SHOP";
+
+  Object.assign(button.style,{
+    position:"fixed",
+    left:"12px",
+    top:"880px",
+    zIndex:"30",
+    padding:"9px",
+    background:"#172018",
+    color:"#d9e9bd",
+    border:"1px solid #82975e",
+    borderRadius:"6px"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style,{
+    position:"fixed",
+    left:"50%",
+    top:"50%",
+    transform:"translate(-50%,-50%)",
+    width:"min(350px,90vw)",
+    maxHeight:"75vh",
+    overflowY:"auto",
+    padding:"16px",
+    background:"#101710",
+    color:"#e0ead6",
+    border:"1px solid #82975e",
+    borderRadius:"10px",
+    zIndex:"160",
+    display:"none",
+    fontFamily:"Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function save() {
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(levels)
+      );
+    } catch (error) {}
+  }
+
+  function render() {
+    panel.innerHTML = `
+      <h3>SURVIVOR UPGRADE STORE</h3>
+      <p>Credits:
+        <b>${window.DZEconomy
+          ? DZEconomy.balance : 0}</b>
+      </p>
+      <div id="dzUpgradeItems"></div>
+      <button id="dzUpgradeClose"
+        style="padding:9px;margin-top:12px">
+        CLOSE
+      </button>
+    `;
+
+    const list = panel.querySelector(
+      "#dzUpgradeItems"
+    );
+
+    upgrades.forEach(item => {
+      const level = levels[item.id];
+      const price = item.price * (level + 1);
+
+      const card = document.createElement("div");
+
+      Object.assign(card.style,{
+        padding:"11px",
+        margin:"9px 0",
+        background:"#1b261c",
+        borderRadius:"7px"
+      });
+
+      const title = document.createElement("b");
+      title.textContent = item.name;
+
+      const description = document.createElement("p");
+      description.textContent = item.description;
+
+      const status = document.createElement("p");
+      status.textContent =
+        "Level: " + level + "/" + item.max;
+
+      const buy = document.createElement("button");
+
+      buy.textContent = level >= item.max
+        ? "MAX LEVEL"
+        : "UPGRADE — " + price + " CREDITS";
+
+      buy.disabled = level >= item.max;
+
+      buy.addEventListener("click", () => {
+        purchase(item, price);
+      });
+
+      card.append(title, description, status, buy);
+      list.appendChild(card);
+    });
+
+    panel.querySelector("#dzUpgradeClose")
+      .addEventListener("click", close);
+  }
+
+  function purchase(item, price) {
+    if (!window.DZEconomy) {
+      alert("Economy system unavailable.");
+      return;
+    }
+
+    if (levels[item.id] >= item.max) return;
+
+    if (!DZEconomy.spendCredits(
+      price,
+      item.name + " upgrade"
+    )) {
+      alert("Not enough credits.");
+      return;
+    }
+
+    levels[item.id]++;
+
+    save();
+    apply();
+    render();
+
+    alert("Upgrade purchased!");
+  }
+
+  function apply() {
+    if (!window.DZ || !DZ.player) return;
+
+    const player = DZ.player;
+
+    player.maxHealth =
+      100 + levels.health * 20;
+
+    player.speed =
+      190 + levels.speed * 15;
+
+    player.health = Math.min(
+      player.health,
+      player.maxHealth
+    );
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", () => {
+    if (panel.style.display === "block") {
+      close();
+    } else {
+      open();
+    }
+  });
+
+  window.DZUpgrades = {
+    open,
+    close,
+    apply,
+    get levels() {
+      return {...levels};
+    }
+  };
+
+  apply();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 34
+   SURVIVOR IDENTITY SYSTEM
+*/
+
+(() => {
+
+  const KEY = "DZ_IDENTITY_V1";
+
+  let profile = {
+    name:"SURVIVOR",
+    callsign:"DZ-001",
+    created:new Date().toLocaleDateString()
+  };
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) || "null"
+    );
+
+    if (saved && typeof saved === "object") {
+      if (typeof saved.name === "string") {
+        profile.name = saved.name.slice(0,20);
+      }
+
+      if (typeof saved.callsign === "string") {
+        profile.callsign = saved.callsign.slice(0,15);
+      }
+
+      if (typeof saved.created === "string") {
+        profile.created = saved.created;
+      }
+    }
+  } catch (error) {}
+
+  const button = document.createElement("button");
+  button.textContent = "MY IDENTITY";
+
+  Object.assign(button.style,{
+    position:"fixed",
+    right:"12px",
+    bottom:"12px",
+    zIndex:"30",
+    padding:"10px",
+    background:"#172018",
+    color:"#d9e9bd",
+    border:"1px solid #82975e",
+    borderRadius:"6px"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style,{
+    position:"fixed",
+    left:"50%",
+    top:"50%",
+    transform:"translate(-50%,-50%)",
+    width:"min(340px,90vw)",
+    padding:"18px",
+    background:"#101710",
+    color:"#e0ead6",
+    border:"1px solid #82975e",
+    borderRadius:"10px",
+    zIndex:"170",
+    display:"none",
+    fontFamily:"Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function save() {
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(profile)
+      );
+    } catch (error) {}
+  }
+
+  function initials() {
+    return profile.name
+      .trim()
+      .split(/\s+/)
+      .map(word => word[0] || "")
+      .join("")
+      .slice(0,2)
+      .toUpperCase();
+  }
+
+  function render() {
+    panel.innerHTML = `
+      <h3>SURVIVOR IDENTITY</h3>
+
+      <div style="
+        width:70px;
+        height:70px;
+        margin:12px auto;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:#33452c;
+        border:2px solid #9ab96b;
+        border-radius:50%;
+        font-size:24px;
+        font-weight:bold">
+        ${initials()}
+      </div>
+
+      <label>Survivor Name</label>
+      <input id="dzIdentityName"
+        maxlength="20"
+        style="width:95%;padding:9px"
+        value="${profile.name.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}">
+
+      <p>Callsign: <b>${profile.callsign}</b></p>
+      <p>Created: ${profile.created}</p>
+
+      <button id="dzIdentitySave"
+        style="padding:9px">
+        SAVE PROFILE
+      </button>
+
+      <button id="dzIdentityClose"
+        style="padding:9px">
+        CLOSE
+      </button>
+    `;
+
+    panel.querySelector("#dzIdentitySave")
+      .addEventListener("click", () => {
+        const input = panel.querySelector(
+          "#dzIdentityName"
+        );
+
+        const name = input.value.trim();
+
+        if (!name) {
+          alert("Enter a survivor name.");
+          return;
+        }
+
+        profile.name = name.slice(0,20);
+
+        save();
+        render();
+      });
+
+    panel.querySelector("#dzIdentityClose")
+      .addEventListener("click", close);
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click", () => {
+    if (panel.style.display === "block") {
+      close();
+    } else {
+      open();
+    }
+  });
+
+  window.DZIdentity = {
+    open,
+    close,
+
+    get profile() {
+      return {...profile};
+    },
+
+    get initials() {
+      return initials();
+    }
+  };
+
+  save();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 35
+   WORLD MISSION CONTROL CENTER
+*/
+
+(() => {
+
+  const button = document.createElement("button");
+  button.textContent = "MISSION CONTROL";
+
+  Object.assign(button.style,{
+    position:"fixed",
+    right:"12px",
+    bottom:"58px",
+    zIndex:"30",
+    padding:"10px",
+    background:"#172018",
+    color:"#d9e9bd",
+    border:"1px solid #82975e",
+    borderRadius:"6px"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style,{
+    position:"fixed",
+    inset:"5%",
+    overflowY:"auto",
+    padding:"18px",
+    background:"#0d140e",
+    color:"#e0ead6",
+    border:"1px solid #82975e",
+    borderRadius:"10px",
+    zIndex:"180",
+    display:"none",
+    fontFamily:"Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function read(fn,fallback) {
+    try {
+      return fn();
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function tile(title,value) {
+    const card = document.createElement("div");
+
+    Object.assign(card.style,{
+      background:"#1b261c",
+      border:"1px solid #43583b",
+      borderRadius:"7px",
+      padding:"12px",
+      margin:"7px 0"
+    });
+
+    const heading = document.createElement("small");
+    heading.textContent = title;
+
+    const result = document.createElement("h3");
+    result.textContent = String(value);
+
+    card.append(heading,result);
+    return card;
+  }
+
+  function render() {
+    const status = read(
+      () => DZ.status.started
+        ? (DZ.status.paused ? "PAUSED" : "ACTIVE")
+        : "NOT STARTED",
+      "UNAVAILABLE"
+    );
+
+    const health = read(() => DZ.player.health, 0);
+
+    const level = read(
+      () => DZProgress.status.level,
+      1
+    );
+
+    const xp = read(
+      () => DZProgress.status.xp,
+      0
+    );
+
+    const discoveries = read(
+      () => DZJournal.discovered.length,
+      0
+    );
+
+    const landmarks = read(
+      () => DZLandmarks.discovered.length,
+      0
+    );
+
+    const quests = read(
+      () => DZQuestBoard.completed.length,
+      0
+    );
+
+    const credits = read(
+      () => DZEconomy.balance,
+      0
+    );
+
+    const reputation = read(
+      () => DZFactions.reputation,
+      0
+    );
+
+    const faction = read(
+      () => DZFactions.faction
+        ? DZFactions.faction.name
+        : "NOT SELECTED",
+      "UNAVAILABLE"
+    );
+
+    const identity = read(
+      () => DZIdentity.profile.name,
+      "SURVIVOR"
+    );
+
+    panel.innerHTML = `
+      <h2>DEAD ZONE</h2>
+      <p>MISSION CONTROL CENTER</p>
+      <hr>
+      <div id="dzControlGrid"></div>
+      <button id="dzControlRefresh"
+        style="padding:10px;margin-top:10px">
+        REFRESH DATA
+      </button>
+      <button id="dzControlClose"
+        style="padding:10px;margin-top:10px">
+        CLOSE
+      </button>
+    `;
+
+    const grid = panel.querySelector("#dzControlGrid");
+
+    [
+      ["GAME STATUS",status],
+      ["SURVIVOR",identity],
+      ["HEALTH",health],
+      ["SURVIVOR LEVEL",level],
+      ["EXPERIENCE",xp],
+      ["DISCOVERED LOCATIONS",discoveries],
+      ["LANDMARKS",landmarks],
+      ["COMPLETED QUESTS",quests],
+      ["ECONOMY CREDITS",credits],
+      ["REPUTATION",reputation],
+      ["FACTION",faction]
+    ].forEach(item => {
+      grid.appendChild(tile(item[0],item[1]));
+    });
+
+    panel.querySelector("#dzControlRefresh")
+      .addEventListener("click",render);
+
+    panel.querySelector("#dzControlClose")
+      .addEventListener("click",close);
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click",() => {
+    if (panel.style.display === "block") {
+      close();
+    } else {
+      open();
+    }
+  });
+
+  window.DZMissionControl = {
+    open,
+    close,
+    refresh:render
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 36
+   CORE SYSTEMS INTEGRATION BRIDGE
+*/
+
+(() => {
+
+  const errors = [];
+  const connections = {};
+
+  function check(name, fn) {
+    try {
+      connections[name] = !!fn();
+    } catch (error) {
+      connections[name] = false;
+      errors.push(name + ": " + error.message);
+    }
+  }
+
+  function inspect() {
+    check("World Engine", () =>
+      !!window.DZ && !!DZ.player
+    );
+
+    check("Loot System", () =>
+      !!window.DZLoot && !!DZLoot.items
+    );
+
+    check("Progress System", () =>
+      !!window.DZProgress
+    );
+
+    check("Profile System", () =>
+      !!window.DZProfile
+    );
+
+    check("Achievement System", () =>
+      !!window.DZAchievements
+    );
+
+    check("Mission System", () =>
+      !!window.DZMissionSystem
+    );
+
+    check("Faction System", () =>
+      !!window.DZFactions
+    );
+
+    check("Economy System", () =>
+      !!window.DZEconomy
+    );
+
+    check("Upgrade System", () =>
+      !!window.DZUpgrades
+    );
+
+    check("Quest System", () =>
+      !!window.DZQuestBoard
+    );
+
+    check("Identity System", () =>
+      !!window.DZIdentity
+    );
+
+    return {...connections};
+  }
+
+  function awardResourceXP(amount) {
+    if (window.DZProgress) {
+      DZProgress.addXP(amount || 10);
+    }
+
+    if (window.DZFactions) {
+      DZFactions.addReputation(5);
+    }
+
+    if (window.DZProfile &&
+        typeof DZProfile.addResource === "function") {
+      DZProfile.addResource(1);
+    }
+  }
+
+  function missionCompleted() {
+    if (window.DZProfile &&
+        typeof DZProfile.completeMission === "function") {
+      DZProfile.completeMission();
+    }
+
+    if (window.DZProgress) {
+      DZProgress.addXP(10);
+    }
+
+    if (window.DZFactions) {
+      DZFactions.addReputation(10);
+    }
+  }
+
+  function applyUpgrades() {
+    if (window.DZUpgrades) {
+      DZUpgrades.apply();
+    }
+  }
+
+  const button = document.createElement("button");
+  button.textContent = "SYSTEM STATUS";
+
+  Object.assign(button.style,{
+    position:"fixed",
+    right:"12px",
+    bottom:"105px",
+    zIndex:"30",
+    padding:"10px",
+    background:"#172018",
+    color:"#d9e9bd",
+    border:"1px solid #82975e",
+    borderRadius:"6px"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style,{
+    position:"fixed",
+    left:"50%",
+    top:"50%",
+    transform:"translate(-50%,-50%)",
+    width:"min(350px,90vw)",
+    maxHeight:"75vh",
+    overflowY:"auto",
+    padding:"16px",
+    background:"#101710",
+    color:"#e0ead6",
+    border:"1px solid #82975e",
+    borderRadius:"10px",
+    zIndex:"190",
+    display:"none",
+    fontFamily:"Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function render() {
+    const data = inspect();
+
+    panel.innerHTML = `
+      <h3>SYSTEM INTEGRATION</h3>
+      <p>Connected systems</p>
+      <div id="dzConnectionList"></div>
+      <p id="dzConnectionSummary"></p>
+      <button id="dzIntegrationRefresh"
+        style="padding:9px">
+        REFRESH
+      </button>
+      <button id="dzIntegrationClose"
+        style="padding:9px">
+        CLOSE
+      </button>
+    `;
+
+    const list = panel.querySelector(
+      "#dzConnectionList"
+    );
+
+    let connected = 0;
+
+    Object.entries(data).forEach(([name,active]) => {
+      if (active) connected++;
+
+      const line = document.createElement("p");
+      line.textContent =
+        (active ? "✓ " : "○ ") + name;
+
+      line.style.color =
+        active ? "#b9d98c" : "#d2a078";
+
+      list.appendChild(line);
+    });
+
+    panel.querySelector(
+      "#dzConnectionSummary"
+    ).textContent =
+      connected + "/" + Object.keys(data).length +
+      " systems available";
+
+    panel.querySelector("#dzIntegrationRefresh")
+      .addEventListener("click",render);
+
+    panel.querySelector("#dzIntegrationClose")
+      .addEventListener("click",close);
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click",() => {
+    if (panel.style.display === "block") {
+      close();
+    } else {
+      open();
+    }
+  });
+
+  window.DZIntegration = {
+    inspect,
+    awardResourceXP,
+    missionCompleted,
+    applyUpgrades,
+
+    get connections() {
+      return {...connections};
+    },
+
+    get errors() {
+      return [...errors];
+    }
+  };
+
+  inspect();
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 37
+   AUTOMATIC EVENT CONNECTION
+*/
+
+(() => {
+
+  const KEY = "DZ_EVENT_REWARDS_V1";
+
+  let rewarded = [];
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) || "[]"
+    );
+
+    if (Array.isArray(saved)) {
+      rewarded = saved.filter(
+        id => typeof id === "string"
+      );
+    }
+  } catch (error) {}
+
+  function save() {
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(rewarded)
+      );
+    } catch (error) {}
+  }
+
+  function award(id, xp, reputation) {
+    if (rewarded.includes(id)) return false;
+
+    rewarded.push(id);
+    save();
+
+    if (window.DZProgress) {
+      DZProgress.addXP(xp);
+    }
+
+    if (window.DZFactions) {
+      DZFactions.addReputation(reputation);
+    }
+
+    return true;
+  }
+
+  function connectLoot() {
+    const loot = window.DZLoot;
+
+    if (!loot ||
+        !loot.items ||
+        !loot.collected ||
+        !Array.isArray(loot.crates)) {
+      return;
+    }
+
+    loot.crates.forEach((crate,index) => {
+      if (loot.collected.has(index)) {
+        award("crate_" + index,10,5);
+      }
+    });
+  }
+
+  function connectLandmarks() {
+    if (!window.DZLandmarks) return;
+
+    const found = DZLandmarks.discovered;
+
+    if (!Array.isArray(found)) return;
+
+    found.forEach(id => {
+      award("landmark_" + id,15,5);
+    });
+  }
+
+  function connectJournal() {
+    if (!window.DZJournal) return;
+
+    const found = DZJournal.discovered;
+
+    if (!Array.isArray(found)) return;
+
+    found.forEach(id => {
+      award("journal_" + id,10,3);
+    });
+  }
+
+  function connectQuests() {
+    if (!window.DZQuestBoard) return;
+
+    const done = DZQuestBoard.completed;
+
+    if (!Array.isArray(done)) return;
+
+    done.forEach(id => {
+      const rewardId = "quest_" + id;
+
+      if (!rewarded.includes(rewardId)) {
+        rewarded.push(rewardId);
+        save();
+
+        if (window.DZProfile &&
+            typeof DZProfile.completeMission === "function") {
+          DZProfile.completeMission();
+        }
+      }
+    });
+  }
+
+  function update() {
+    connectLoot();
+    connectLandmarks();
+    connectJournal();
+    connectQuests();
+  }
+
+  const button = document.createElement("button");
+  button.textContent = "EVENT LINK";
+
+  Object.assign(button.style,{
+    position:"fixed",
+    right:"12px",
+    bottom:"152px",
+    zIndex:"30",
+    padding:"9px",
+    background:"#172018",
+    color:"#d9e9bd",
+    border:"1px solid #82975e",
+    borderRadius:"6px"
+  });
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style,{
+    position:"fixed",
+    left:"50%",
+    top:"50%",
+    transform:"translate(-50%,-50%)",
+    width:"min(320px,90vw)",
+    padding:"16px",
+    background:"#101710",
+    color:"#e0ead6",
+    border:"1px solid #82975e",
+    borderRadius:"10px",
+    zIndex:"200",
+    display:"none",
+    fontFamily:"Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function render() {
+    panel.innerHTML = `
+      <h3>AUTOMATIC EVENT LINK</h3>
+      <p>Reward records: ${rewarded.length}</p>
+      <p>Loot, journal, landmarks and quests are monitored.</p>
+      <button id="dzEventRefresh"
+        style="padding:9px">UPDATE NOW</button>
+      <button id="dzEventClose"
+        style="padding:9px">CLOSE</button>
+    `;
+
+    panel.querySelector("#dzEventRefresh")
+      .addEventListener("click",() => {
+        update();
+        render();
+      });
+
+    panel.querySelector("#dzEventClose")
+      .addEventListener("click",close);
+  }
+
+  function open() {
+    render();
+    panel.style.display = "block";
+  }
+
+  function close() {
+    panel.style.display = "none";
+  }
+
+  button.addEventListener("click",() => {
+    if (panel.style.display === "block") {
+      close();
+    } else {
+      open();
+    }
+  });
+
+  setInterval(update,2000);
+
+  window.DZEventBridge = {
+    update,
+    award,
+
+    get totalRewards() {
+      return rewarded.length;
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 38
+   FINAL SYSTEMS INTEGRATION
+*/
+
+(() => {
+
+  const systems = [
+    ["World Engine", () => typeof DZ !== "undefined"],
+    ["Zombie System", () => typeof DZ3 !== "undefined"],
+    ["Loot System", () => !!window.DZLoot],
+    ["Progression", () => !!window.DZProgress],
+    ["Achievements", () => !!window.DZAchievements],
+    ["Journal", () => !!window.DZJournal],
+    ["Missions", () => !!window.DZMissionSystem],
+    ["Landmarks", () => !!window.DZLandmarks],
+    ["Daily Challenges", () => !!window.DZDailyChallenges],
+    ["Navigation", () => !!window.DZNavigation],
+    ["Radio", () => !!window.DZRadio],
+    ["Economy", () => !!window.DZEconomy],
+    ["Upgrades", () => !!window.DZUpgrades],
+    ["Identity", () => !!window.DZIdentity],
+    ["Event Bridge", () => !!window.DZEventBridge]
+  ];
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style,{
+    position:"fixed",
+    inset:"0",
+    background:"rgba(0,0,0,.94)",
+    color:"#e7eadc",
+    zIndex:"99999",
+    display:"none",
+    overflowY:"auto",
+    padding:"20px",
+    fontFamily:"Arial"
+  });
+
+  document.body.appendChild(panel);
+
+  function inspect() {
+    return systems.map(([name,check]) => {
+      let connected = false;
+
+      try {
+        connected = !!check();
+      } catch(error) {}
+
+      return {name,connected};
+    });
+  }
+
+  function render() {
+    const results = inspect();
+    const connected = results.filter(x => x.connected).length;
+    const missing = results.length - connected;
+
+    panel.innerHTML = `
+      <div style="max-width:500px;margin:auto">
+        <h2 style="color:#d5b45c">
+          DEAD ZONE — SYSTEM CHECK
+        </h2>
+
+        <p>Connected: ${connected} / ${results.length}</p>
+        <p>Missing: ${missing}</p>
+
+        <div style="
+          height:10px;
+          background:#333;
+          border-radius:8px;
+          overflow:hidden">
+          <div style="
+            height:100%;
+            width:${connected/results.length*100}%;
+            background:#9bbd68">
+          </div>
+        </div>
+
+        <div style="margin-top:18px">
+          ${results.map(item => `
+            <div style="
+              padding:10px;
+              margin:6px 0;
+              background:#151b15;
+              border:1px solid #384438;
+              border-radius:6px;
+              display:flex;
+              justify-content:space-between">
+              <span>${item.name}</span>
+              <b style="color:${item.connected ? '#9bd77a':'#e5a05b'}">
+                ${item.connected ? 'CONNECTED':'NOT FOUND'}
+              </b>
+            </div>
+          `).join("")}
+        </div>
+
+        <p style="font-size:12px;color:#aaa">
+          This checks whether system objects exist.
+          It does not prove that every feature works correctly.
+        </p>
+
+        <button id="dz38Refresh"
+          style="padding:12px;background:#263626;color:white;border:0">
+          REFRESH CHECK
+        </button>
+
+        <button id="dz38Close"
+          style="padding:12px;background:#444;color:white;border:0">
+          CLOSE
+        </button>
+      </div>
+    `;
+
+    panel.querySelector("#dz38Refresh")
+      .addEventListener("click",render);
+
+    panel.querySelector("#dz38Close")
+      .addEventListener("click",() => {
+        panel.style.display="none";
+      });
+  }
+
+  const button = document.createElement("button");
+
+  button.textContent="SYSTEM CHECK";
+
+  Object.assign(button.style,{
+    position:"fixed",
+    right:"12px",
+    bottom:"195px",
+    zIndex:"35",
+    padding:"10px",
+    background:"#202b20",
+    color:"#e5d69a",
+    border:"1px solid #9b8950",
+    borderRadius:"6px"
+  });
+
+  button.addEventListener("click",() => {
+    render();
+    panel.style.display="block";
+  });
+
+  document.body.appendChild(button);
+
+  window.DZFinalCheck = {
+    inspect,
+    get total() {
+      return systems.length;
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 39
+   MOBILE UI & PERFORMANCE POLISH
+*/
+
+(() => {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+    }
+
+    button {
+      min-height: 38px;
+      max-width: calc(100vw - 20px);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    canvas {
+      max-width: 100%;
+    }
+
+    @media (max-width: 600px) {
+      button {
+        font-size: 12px;
+        padding: 9px !important;
+      }
+
+      #gameCanvas {
+        touch-action: none;
+      }
+
+      input, select {
+        max-width: 100%;
+      }
+
+      [style*="position: fixed"] {
+        max-width: calc(100vw - 12px);
+      }
+    }
+
+    @media (max-height: 650px) {
+      [style*="overflow"] {
+        -webkit-overflow-scrolling: touch;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  function fitPanels() {
+    document.querySelectorAll("body > div").forEach(el => {
+      const rect = el.getBoundingClientRect();
+
+      if (
+        el.style.position === "fixed" &&
+        rect.width > window.innerWidth
+      ) {
+        el.style.maxWidth = "calc(100vw - 12px)";
+      }
+
+      if (
+        el.style.position === "fixed" &&
+        rect.height > window.innerHeight &&
+        el.style.overflowY !== "auto"
+      ) {
+        el.style.maxHeight = "90vh";
+        el.style.overflowY = "auto";
+      }
+    });
+  }
+
+  window.addEventListener("resize",fitPanels);
+  window.addEventListener("orientationchange",() => {
+    setTimeout(fitPanels,250);
+  });
+
+  fitPanels();
+
+  window.DZMobilePolish = {
+    refresh: fitPanels,
+    get screen() {
+      return {
+        width: window.innerWidth,
+        height: window.innerHeight
+      };
+    }
+  };
+
+})();
+</script>
+
+<script>
+"use strict";
+
+/* DEAD ZONE — PART 40
+   FINAL GAME COMPLETION
+*/
+
+(() => {
+
+  const panel = document.createElement("div");
+
+  Object.assign(panel.style,{
+    position:"fixed",
+    inset:"0",
+    zIndex:"100000",
+    background:"#050905",
+    color:"#e8e8dc",
+    display:"none",
+    alignItems:"center",
+    justifyContent:"center",
+    textAlign:"center",
+    padding:"20px",
+    fontFamily:"Arial"
+  });
+
+  panel.innerHTML = `
+    <div style="width:min(420px,95vw)">
+      <div style="
+        color:#d7b65e;
+        font-size:13px;
+        letter-spacing:5px">
+        AK-RAPPER48 STUDIO
+      </div>
+
+      <h1 style="
+        font-size:38px;
+        color:#d5b45c;
+        margin:15px 0">
+        DEAD ZONE
+      </h1>
+
+      <p style="letter-spacing:3px">
+        ZOMBIE SURVIVAL
+      </p>
+
+      <div style="
+        border:1px solid #75633a;
+        padding:16px;
+        margin:25px 0;
+        background:#101710">
+        <h3>GAME SYSTEMS</h3>
+        <p id="dz40Status">Checking systems...</p>
+        <p style="font-size:12px;color:#aaa">
+          Browser survival game
+        </p>
+      </div>
+
+      <button id="dz40Start"
+        style="width:100%;padding:14px;background:#b59a50;color:#080808;border:0;font-weight:bold">
+        RETURN TO GAME
+      </button>
+
+      <button id="dz40Full"
+        style="width:100%;margin-top:10px;padding:12px;background:#263326;color:white;border:1px solid #687b50">
+        FULL SCREEN
+      </button>
+
+      <button id="dz40Home"
+        style="width:100%;margin-top:10px;padding:12px;background:#222;color:white;border:1px solid #555">
+        WEBSITE HOME
+      </button>
+
+      <p style="font-size:11px;color:#777;margin-top:22px">
+        AK-RAPPER48 STUDIO — AJK
+      </p>
+    </div>
+  `;
+
+  document.body.appendChild(panel);
+
+  const launch = document.createElement("button");
+  launch.textContent = "GAME INFO";
+
+  Object.assign(launch.style,{
+    position:"fixed",
+    right:"12px",
+    bottom:"235px",
+    zIndex:"40",
+    padding:"10px",
+    background:"#292719",
+    color:"#e5d69a",
+    border:"1px solid #9b8950",
+    borderRadius:"6px"
+  });
+
+  document.body.appendChild(launch);
+
+  function show() {
+    const status = document.getElementById("dz40Status");
+
+    if (window.DZFinalCheck) {
+      const results = DZFinalCheck.inspect();
+      const count = results.filter(x => x.connected).length;
+
+      status.textContent =
+        count + " / " + results.length +
+        " systems detected";
+    } else {
+      status.textContent = "System check unavailable";
+    }
+
+    panel.style.display = "flex";
+  }
+
+  function hide() {
+    panel.style.display = "none";
+  }
+
+  launch.addEventListener("click",show);
+
+  document.getElementById("dz40Start")
+    .addEventListener("click",hide);
+
+  document.getElementById("dz40Full")
+    .addEventListener("click",async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch(error) {
+        alert("Full screen is not supported here.");
+      }
+    });
+
+  document.getElementById("dz40Home")
+    .addEventListener("click",() => {
+      window.location.href = "../index.html";
+    });
+
+  window.DZGameComplete = {
+    show,
+    hide,
+    get version() {
+      return "1.0.0";
+    }
+  };
+
+})();
+</script>
+</body>
+</html>
